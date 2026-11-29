@@ -387,20 +387,20 @@ V.record=()=>{
   if(!form)form=newForm();
   const f=form,sel=n=>f.a.includes(n)?'a':f.b.includes(n)?'b':'';
   const slot=(t,i)=>{const n=f[t][i],act=f.act===t+i;return `<button class="slot ${n?'full':''} ${act?'act':''}" data-clr="${t}${i}" aria-pressed="${act}">${n?av(n,'sm')+'<span>'+esc(n)+'</span>'+gtag(n):`<span class="muted">${act?'선택 ▼':'선수 선택'}</span>`}</button>`};
-  const stp=t=>`<div class="sclbl">게임 스코어</div><div class="step"><button data-sc="${t}+" aria-label="${t==='a'?'A':'B'}팀 점수 올리기">＋</button><output class="num">${f['s'+t]}</output><button data-sc="${t}-" aria-label="${t==='a'?'A':'B'}팀 점수 내리기">－</button></div>`;
+  const stp=t=>`<div class="sclbl">게임 스코어</div><div class="step"><button data-sc="${t}+" aria-label="${t==='a'?1:2}팀 점수 올리기">＋</button><output class="num">${f['s'+t]}</output><button data-sc="${t}-" aria-label="${t==='a'?1:2}팀 점수 내리기">－</button></div>`;
   const four=[...f.a,...f.b].filter(Boolean);
   const others=[...new Set([...matches.flatMap(m=>[...m.a,...m.b]),...four])].filter(n=>!PHOTO[n]);
   return `<h2>${f.id?'경기 수정':'경기 기록'}</h2>
   <label class="f" for="fd">날짜</label><input type="date" id="fd" value="${esc(f.date)}">
   <label class="f">선수와 스코어 <span class="muted">· 빈 칸을 누르고 아래에서 선수를 고르세요</span></label>
-  <div class="slots"><div class="side ${f.act&&f.act[0]==='a'?'on':''}"><span class="tag">A팀</span>${slot('a',0)}${slot('a',1)}${stp('a')}</div>
-  <div class="side bt ${f.act&&f.act[0]==='b'?'on':''}"><span class="tag">B팀</span>${slot('b',0)}${slot('b',1)}${stp('b')}</div></div>
+  <div class="slots"><div class="side ${f.act&&f.act[0]==='a'?'on':''}"><span class="tag">🔵 1팀</span>${slot('a',0)}${slot('a',1)}${stp('a')}</div>
+  <div class="side bt ${f.act&&f.act[0]==='b'?'on':''}"><span class="tag">🟠 2팀</span>${slot('b',0)}${slot('b',1)}${stp('b')}</div></div>
   <p class="tip">💡 <b>팀 짜기 요령</b> · <span class="gt gA">A</span>그룹 1명 + <span class="gt gC">C</span>그룹 1명을 한 편으로, <span class="gt gB">B</span>그룹 2명을 한 편으로 하면 실력이 비슷해요.</p>
   ${four.length===4?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="mini" id="balance" style="min-height:48px;font-size:15px;font-weight:700">⚖️ 실력 균형 나누기</button><button class="mini" id="shuffle" style="min-height:48px;font-size:15px;font-weight:700">🎲 랜덤 나누기</button></div>`:''}
   <div class="err" id="ferr"></div>
   <button class="cta" id="save" ${canWrite?'':'disabled'}>${f.id?'수정 저장':'경기결과 저장'}</button>
   ${f.id?'<button class="mini" id="cancel" style="width:100%;margin-top:8px;min-height:46px">수정 취소</button>':''}
-  ${f.act?`<p class="pickhint">${f.act[0].toUpperCase()}팀 ${+f.act[1]+1}번 선수를 고르세요</p>`:''}${(()=>{const btn=n=>{const s=sel(n);return `<button class="pick ${s}" data-pick="${esc(n)}" aria-pressed="${!!s}">${s?`<span class="badge">${s.toUpperCase()}팀</span>`:''}${av(n)}<span>${esc(n)}</span>${gtag(n)?`<span class="gcorner">${gtag(n)}</span>`:''}</button>`};
+  ${f.act?`<p class="pickhint">${f.act[0]==='a'?1:2}팀 ${+f.act[1]+1}번 선수를 고르세요</p>`:''}${(()=>{const btn=n=>{const s=sel(n);return `<button class="pick ${s}" data-pick="${esc(n)}" aria-pressed="${!!s}">${s?`<span class="badge">${s==="a"?1:2}팀</span>`:''}${av(n)}<span>${esc(n)}</span>${gtag(n)?`<span class="gcorner">${gtag(n)}</span>`:''}</button>`};
     const names=MEMBERS.map(m=>m[0]);const G={A:[],B:[],C:[]};names.forEach(n=>G[GRADE[n]||'B'].push(n));const split=hasGroups();
     const sec=(k,label,arr)=>arr.length?`<div class="grp g${k}"><b>${label}</b><span>${arr.length}명</span></div><div class="grid">${arr.map(btn).join('')}</div>`:'';
     return (split?sec('A','A그룹 · 상위',G.A)+sec('B','B그룹 · 중간',G.B)+sec('C','C그룹 · 하위',G.C):sec('B','B그룹 · 전체 회원',G.B)+`<p class="muted" style="margin:6px 2px 0;font-size:14px">기록이 쌓이면 승률로 A·B·C 그룹이 자동으로 나뉘어요.</p>`)+(others.length?sec('G','게스트',others):'')})()}
@@ -546,12 +546,12 @@ document.addEventListener('click',async e=>{
     const [p0,p1,p2,p3]=all;const opts=[[[p0,p1],[p2,p3]],[[p0,p2],[p1,p3]],[[p0,p3],[p1,p2]]].map(([A,B])=>({A,B,d:Math.abs(r(A[0])+r(A[1])-r(B[0])-r(B[1]))}));
     const best=Math.min(...opts.map(o=>o.d));const pick=opts.filter(o=>o.d-best<1e-9);const o=pick[Math.floor(Math.random()*pick.length)];
     form.a=[...o.A];form.b=[...o.B];form.act=null;render();
-    const known=all.filter(n=>P[n]).length;toast(known<4?'기록이 적은 선수가 있어 비슷하게 나눴어요':`팀 평균 승률 A ${Math.round((r(o.A[0])+r(o.A[1]))*50)}% · B ${Math.round((r(o.B[0])+r(o.B[1]))*50)}%`);return}
+    const known=all.filter(n=>P[n]).length;toast(known<4?'기록이 적은 선수가 있어 비슷하게 나눴어요':`팀 평균 승률 1팀 ${Math.round((r(o.A[0])+r(o.A[1]))*50)}% · 2팀 ${Math.round((r(o.B[0])+r(o.B[1]))*50)}%`);return}
   if(t.id==='addG'){const g=$('#guest').value.trim().slice(0,10);if(!g)return;place(g,true);$('#guest')&&($('#guest').value='');return}
   if(t.id==='cancel'){form=newForm();location.hash='';return}
   if(t.id==='save'){
     const f=form,err=$('#ferr');
-    if(f.a.some(x=>!x)||f.b.some(x=>!x)){err.textContent='A팀과 B팀에 2명씩 골라 주세요.';return}
+    if(f.a.some(x=>!x)||f.b.some(x=>!x)){err.textContent='1팀과 2팀에 2명씩 골라 주세요.';return}
     if(!f.date){err.textContent='날짜를 입력해 주세요.';return}
     if(f.sa===0&&f.sb===0){err.textContent='스코어를 입력해 주세요.';return}
     const stats={};
