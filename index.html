@@ -500,7 +500,7 @@ async function makeRankImage(){
   x.fillStyle='#fff';x.font=F(900,64);x.fillText('삼테기',190,105);x.fillStyle='#c9d6f5';x.font=F(700,30);x.fillText('삼환테니스회 경기기록',190+x.measureText('').width+210,100);
   x.fillStyle='#d4e83a';x.font=F(900,56);x.fillText((boardAll?'전체 기간':ymLabel(cm))+' 순위',190,175);
   x.fillStyle='#c9d6f5';x.font=F(500,32);x.fillText(`경기 ${list.length}개 · 참여인원 ${statsFor(list).players.length}명`,60,255);
-  const cols=[[60,'순위','left'],[300,'이름','left'],[640,'승-무-패','center'],[820,'보정승률','center'],[985,'득실','center']];
+  const cols=[[60,'순위','left'],[300,'이름','left'],[600,'승-무-패','center'],[765,'보정승률','center'],[905,'승률','center'],[1010,'득실','center']];
   x.font=F(700,30);x.fillStyle='#9fb4dc';cols.forEach(([cx,l,al])=>{x.textAlign=al;x.fillText(l,cx,top-20)});x.textAlign='left';
   for(let i=0;i<st.length;i++){const p=st[i],y=top+i*rowH;
     x.fillStyle=i%2?'rgba(255,255,255,.04)':'rgba(255,255,255,.10)';x.fillRect(30,y,W-60,rowH-8);
@@ -508,11 +508,11 @@ async function makeRankImage(){
     const im=PHOTO[p.n]?await loadImg(PHOTO[p.n]):null;
     x.save();x.beginPath();x.arc(200,y+44,36,0,7);x.clip();if(im)x.drawImage(im,164,y+8,72,72);else{x.fillStyle='#6e7fa8';x.fillRect(164,y+8,72,72)}x.restore();
     x.fillStyle='#fff';x.font=F(700,42);x.fillText(p.n,260,y+60);
-    x.textAlign='center';x.font=F(700,40);x.fillText(`${p.w}-${p.d}-${p.l}`,640,y+60);
-    x.fillStyle='#d4e83a';x.fillText(pct(p.arate),820,y+60);
-    x.fillStyle=p.diff>0?'#8fd3ff':p.diff<0?'#ff9aa8':'#fff';x.fillText((p.diff>0?'+':'')+p.diff,985,y+60);x.textAlign='left';x.globalAlpha=1}
+    x.textAlign='center';x.font=F(700,40);x.fillText(`${p.w}-${p.d}-${p.l}`,600,y+60);
+    x.fillStyle='#d4e83a';x.fillText(pct(p.arate),765,y+60);x.fillStyle='#dfe7f7';x.font=F(700,34);x.fillText(pct(p.rate),905,y+60);x.font=F(700,40);
+    x.fillStyle=p.diff>0?'#8fd3ff':p.diff<0?'#ff9aa8':'#fff';x.fillText((p.diff>0?'+':'')+p.diff,1010,y+60);x.textAlign='left';x.globalAlpha=1}
   if(!st.length){x.fillStyle='#fff';x.font=F(500,36);x.fillText('아직 기록된 경기가 없어요',60,top+60)}
-  x.fillStyle='#9fb4dc';x.font=F(500,28);x.fillText(`${mg?'순위는 '+MINGP+'경기 이상':MINGP+'경기 이상부터 정식 순위'} · 윗조 파트너와 승리·무승부는 0.5승 · ` + 'yj127sunwoo-eng.github.io/samhwan-tennis',60,H-60);
+  x.fillStyle='#9fb4dc';x.font=F(500,28);x.fillText(`${mg?'순위는 '+MINGP+'경기 이상':MINGP+'경기 이상부터 정식 순위'} · 윗조 파트너와 승리·무승부는 0.5승`,60,H-85);x.fillText('yj127sunwoo-eng.github.io/samhwan-tennis',60,H-42);
   shotBlob=await new Promise(r=>c.toBlob(r,'image/png'));$('#shotImg').src=URL.createObjectURL(shotBlob);$('#shot').classList.add('on');
 }
 function syncForm(){if(!form)return;const d=$('#fd'),n=$('#fn'),det=$('#det');if(d)form.date=d.value;if(n)form.note=n.value;if(det)form.open=det.open}
