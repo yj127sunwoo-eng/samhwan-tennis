@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>삼환테니스 스코어카드</title>
-<meta property="og:title" content="삼환테니스 스코어카드">
+<title>삼테기 · 삼환테니스회 경기기록</title>
+<meta property="og:title" content="삼테기 · 삼환테니스회 경기기록">
 <meta property="og:description" content="누르면 바로 설치! 경기 기록 · 월별 순위 · 개인 성적">
 <meta property="og:image" content="https://yj127sunwoo-eng.github.io/samhwan-tennis/og.png">
 <meta property="og:url" content="https://yj127sunwoo-eng.github.io/samhwan-tennis/">
-<meta name="description" content="삼환테니스 경기 기록 · 월별 순위 · 개인 성적">
+<meta name="description" content="삼테기 - 삼환테니스회 경기기록 · 월별 순위 · 개인 성적">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f2d5c">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="삼환테니스">
+<meta name="apple-mobile-web-app-title" content="삼테기">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
@@ -37,8 +37,12 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--ball);outline-offset:2px}
 .num{font-family:"Barlow Condensed","Noto Sans KR",sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
 header{background:var(--deep);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(4vw,16px) 14px;display:flex;align-items:center;gap:10px}
+header .sub1{font-size:13px;font-weight:500;color:#c9d6f5;margin-left:6px}
+@media(max-width:360px){header .sub1{display:none}}
 header h1{font-size:19px;margin:0;font-weight:900;letter-spacing:-.3px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:360px){header h1{font-size:17px}#status{display:none}}
+@media(max-width:360px){header .sub1{font-size:13px;font-weight:500;color:#c9d6f5;margin-left:6px}
+@media(max-width:360px){header .sub1{display:none}}
+header h1{font-size:17px}#status{display:none}}
 header .ball{width:22px;height:22px;flex:none}
 #status{font-size:13px;color:#c9d6f5}
 main{max-width:760px;margin:0 auto;padding:16px max(4vw,14px)}
@@ -227,7 +231,7 @@ nav a{font-size:14px}nav a svg{width:28px;height:28px}
 <body>
 <header>
   <svg class="ball" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#d4e83a"/><path d="M3 6c5 3 5 9 0 12M21 6c-5 3-5 9 0 12" stroke="#fff" stroke-width="1.8" fill="none"/></svg>
-  <h1>삼환테니스 스코어카드</h1>
+  <h1>삼테기 <small class="sub1">삼환테니스회 경기기록</small></h1>
   <span id="status">연결 중…</span>
 </header>
 <main id="view"></main>
@@ -463,7 +467,7 @@ async function makeRankImage(){
   const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1d4fa3');g.addColorStop(1,'#0b2148');x.fillStyle=g;x.fillRect(0,0,W,H);
   x.fillStyle='#d4e83a';x.beginPath();x.arc(110,120,52,0,7);x.fill();
   x.strokeStyle='#fff';x.lineWidth=6;x.beginPath();x.arc(30,120,62,-.9,.9);x.stroke();x.beginPath();x.arc(190,120,62,Math.PI-.9,Math.PI+.9);x.stroke();
-  x.fillStyle='#fff';x.font=F(900,64);x.fillText('삼환테니스',190,105);
+  x.fillStyle='#fff';x.font=F(900,64);x.fillText('삼테기',190,105);x.fillStyle='#c9d6f5';x.font=F(700,30);x.fillText('삼환테니스회 경기기록',190+x.measureText('').width+210,100);
   x.fillStyle='#d4e83a';x.font=F(900,56);x.fillText((boardAll?'전체 기간':ymLabel(cm))+' 순위',190,175);
   x.fillStyle='#c9d6f5';x.font=F(500,32);x.fillText(`경기 ${list.length}개 · 참여인원 ${statsFor(list).players.length}명`,60,255);
   const cols=[[60,'순위','left'],[300,'이름','left'],[640,'승-무-패','center'],[820,'승률','center'],[985,'득실','center']];
@@ -493,7 +497,7 @@ document.addEventListener('click',async e=>{
   if(t.id==='installBtn'&&installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;render();return}
   if(t.id==='mkimg'){t.disabled=true;t.textContent='만드는 중…';try{await makeRankImage()}catch(x){toast('이미지를 만들지 못했어요')}t.disabled=false;t.textContent='📷 순위표 이미지 만들기 (단톡방 공유용)';return}
   if(t.id==='shotClose'){$('#shot').classList.remove('on');return}
-  if(t.id==='shotShare'){try{const f=new File([shotBlob],'삼환테니스_순위.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'삼환테니스 순위'});else toast('이미지를 길게 눌러 저장한 뒤 카톡에 올려 주세요')}catch(x){}return}
+  if(t.id==='shotShare'){try{const f=new File([shotBlob],'삼테기_순위.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'삼환테니스 순위'});else toast('이미지를 길게 눌러 저장한 뒤 카톡에 올려 주세요')}catch(x){}return}
   if(ds.ptab){pTab=ds.ptab;render();return}
   if(ds.board!==undefined){boardAll=ds.board==='1';try{localStorage.setItem('boardAll',ds.board)}catch(e){}render();return}
   if(ds.go){location.hash=ds.go;return}
