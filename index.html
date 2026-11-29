@@ -106,6 +106,10 @@ h3{font-size:16px;margin:18px 0 8px}
 .slot.full{border-style:solid;background:var(--sel)}
 .slot.act{border:2.5px solid var(--court);background:#dfe9ff;color:#0f1d3a;box-shadow:0 0 0 3px rgba(29,79,163,.18)}
 .slot.act .muted{color:var(--court);font-weight:700}
+.grp{display:flex;align-items:center;gap:8px;margin:16px 2px 8px;font-size:17px}
+.grp b{padding:4px 12px;border-radius:20px;color:#fff;background:#6e7fa8}
+.grp span{color:var(--sub);font-size:14px}
+.grp.gA b{background:#c0392b}.grp.gB b{background:#1d4fa3}.grp.gC b{background:#2a9d8f}
 .pickhint{font-size:14px;font-weight:700;color:var(--court);margin:10px 2px 0}
 .vs{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 .step{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:6px}
@@ -383,7 +387,10 @@ V.record=()=>{
   <div class="err" id="ferr"></div>
   <button class="cta" id="save" ${canWrite?'':'disabled'}>${f.id?'수정 저장':'경기결과 저장'}</button>
   ${f.id?'<button class="mini" id="cancel" style="width:100%;margin-top:8px;min-height:46px">수정 취소</button>':''}
-  ${f.act?`<p class="pickhint">${f.act[0].toUpperCase()}팀 ${+f.act[1]+1}번 선수를 고르세요</p>`:''}<div class="grid" style="margin-top:10px">${[...MEMBERS.map(m=>m[0]),...others].map(n=>{const s=sel(n);return `<button class="pick ${s}" data-pick="${esc(n)}" aria-pressed="${!!s}">${s?`<span class="badge">${s.toUpperCase()}</span>`:''}${av(n)}<span>${esc(n)}</span></button>`}).join('')}</div>
+  ${f.act?`<p class="pickhint">${f.act[0].toUpperCase()}팀 ${+f.act[1]+1}번 선수를 고르세요</p>`:''}${(()=>{const btn=n=>{const s=sel(n);return `<button class="pick ${s}" data-pick="${esc(n)}" aria-pressed="${!!s}">${s?`<span class="badge">${s.toUpperCase()}</span>`:''}${av(n)}<span>${esc(n)}</span></button>`};
+    const names=MEMBERS.map(m=>m[0]);const G={A:[],B:[],C:[]};names.forEach(n=>G[GRADE[n]||'B'].push(n));const split=G.A.length||G.C.length;
+    const sec=(k,label,arr)=>arr.length?`<div class="grp g${k}"><b>${label}</b><span>${arr.length}명</span></div><div class="grid">${arr.map(btn).join('')}</div>`:'';
+    return (split?sec('A','A그룹 · 상위',G.A)+sec('B','B그룹 · 중간',G.B)+sec('C','C그룹 · 하위',G.C):sec('B','B그룹 · 전체 회원',G.B)+`<p class="muted" style="margin:6px 2px 0;font-size:14px">기록이 쌓이면 승률로 A·B·C 그룹이 자동으로 나뉘어요.</p>`)+(others.length?sec('G','게스트',others):'')})()}
   <div style="display:flex;gap:8px;margin-top:10px"><input type="text" id="guest" placeholder="게스트 이름 추가" maxlength="10"><button class="mini" id="addG" style="min-height:46px;white-space:nowrap">추가</button></div>
   <label class="f" for="fn">메모</label><textarea id="fn" rows="2" maxlength="200" placeholder="예: 3번 코트, 바람 많음">${esc(f.note)}</textarea>
   `;
