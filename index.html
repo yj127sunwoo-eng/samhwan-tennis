@@ -156,7 +156,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th{font-size:12px;color:var(--sub);font-weight:700;text-align:right;padding:8px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
 th:nth-child(2){text-align:left}
 td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-td.nm{text-align:left;white-space:normal}
+td.nm{text-align:left;white-space:nowrap}
+.stbl td,.stbl th{padding-left:3px;padding-right:3px}
+.stbl td.nm div{gap:5px}
+.stbl td.nm .gt{margin-left:-1px}
+@media(max-width:370px){.stbl td.nm .av{display:none}}
+@media(max-width:395px){.stbl td.nm .av{width:30px;height:30px}.stbl td,.stbl th{padding-left:2px;padding-right:2px}.stbl{font-size:15px!important}.stbl th{font-size:13px!important}}
 td.nm div{display:flex;align-items:center;gap:8px}
 .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:44px}
 .bar i{display:block;height:100%;background:var(--court)}
@@ -443,7 +448,7 @@ V.stats=()=>{
   <div class="card"><div class="chips" style="margin-top:0"><div class="chip"><b class="num">${list.length}</b><span>경기</span></div><div class="chip"><b class="num">${players.length}</b><span>참여인원</span></div><div class="chip"><b class="num">${list.reduce((s,m)=>s+m.sa+m.sb,0)}</b><span>총 게임</span></div><div class="chip"><b class="num">${list.length?(list.reduce((s,m)=>s+m.sa+m.sb,0)/list.length).toFixed(1):'–'}</b><span>경기당 게임</span></div></div></div>
   <h3>회원 순위</h3>
   <div class="seg" role="group" aria-label="정렬">${Object.entries(keys).map(([k,l])=>`<button data-sort="${k}" aria-pressed="${sortKey===k}">${l}순</button>`).join('')}</div>
-  ${isRate&&players.length&&!mg?`<p class="muted" style="margin:10px 2px 0">아직 ${MINGP}경기 이상 한 회원이 없어 모두 표시해요. ${MINGP}경기 이상이 생기면 그 회원들만 순위에 올라요.</p>`:''}<div class="card scroll" style="margin-top:10px">${players.length?`<table><thead><tr><th>#</th><th>회원</th><th>경기</th><th>승-무-패</th><th>승률</th><th>보정</th><th>득실</th>${hasRec?'<th>W</th><th>E</th><th>W−E</th>':''}</tr></thead><tbody>
+  ${isRate&&players.length&&!mg?`<p class="muted" style="margin:10px 2px 0">아직 ${MINGP}경기 이상 한 회원이 없어 모두 표시해요. ${MINGP}경기 이상이 생기면 그 회원들만 순위에 올라요.</p>`:''}<div class="card scroll" style="margin-top:10px">${players.length?`<table class="stbl"><thead><tr><th>#</th><th>회원</th><th>경기수</th><th>승-무-패</th><th>승률</th><th>보정</th><th>득실</th>${hasRec?'<th>W</th><th>E</th><th>W−E</th>':''}</tr></thead><tbody>
   ${sorted.map((p,i)=>`${isRate&&p.gp<mg&&(i===0||sorted[i-1].gp>=mg)?`<tr><td colspan="7" style="text-align:left;color:var(--sub);font-size:14px;padding-top:16px">${MINGP}경기 미만 (승률 순위 제외)</td></tr>`:''}<tr${isRate&&p.gp<mg?' style="opacity:.6"':''}><td class="num">${isRate&&p.gp<mg?'–':i+1}</td><td class="nm"><div data-pl="${esc(p.n)}" style="cursor:pointer">${av(p.n,'sm')}<span style="text-decoration:underline;text-underline-offset:3px">${esc(p.n)}</span>${gtag(p.n)}</div></td><td class="num">${p.gp}</td><td class="num">${p.w}-${p.d}-${p.l}</td><td><div style="display:flex;align-items:center;gap:6px;justify-content:flex-end"><span class="num">${pct(p.rate)}</span><div class="bar hide-s"><i style="width:${Math.round(p.rate*100)}%"></i></div></div></td><td class="num" style="color:var(--win);font-weight:900">${pct(p.arate)}</td><td class="num" style="color:${p.diff>0?'var(--win)':p.diff<0?'var(--lose)':'inherit'}">${p.diff>0?'+':''}${p.diff}</td>${hasRec?(p.rec?`<td class="num">${p.W}</td><td class="num">${p.E}</td><td class="num">${p.W-p.E>0?'+':''}${p.W-p.E}</td>`:'<td>–</td><td>–</td><td>–</td>'):''}</tr>`).join('')}</tbody></table>`:'<div class="empty">이 기간에는 기록된 경기가 없어요.</div>'}</div>
   <p class="muted" style="margin:8px 2px 0;font-size:14px">보정 승률: 나보다 <b>윗조 파트너</b>와 이긴 경기는 <b>0.5승</b>으로 계산해요. 무승부도 0.5승.<br>조는 <b>전체 기록의 승률</b>로 자동으로 나눠요 (5경기 이상 회원 중 상위 ⅓ A조, 하위 ⅓ C조, 나머지 B조).</p>
   <h3>환상의 복식조 <span class="muted">· 2경기 이상</span></h3>
