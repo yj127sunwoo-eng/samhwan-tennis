@@ -249,8 +249,12 @@ nav a{font-size:14px}nav a svg{width:28px;height:28px}
 {
 const MEMBERS=[["강성렬","p/01.jpg"],["공종웅","p/02.jpg"],["기노경","p/03.jpg"],["김명석","p/04.jpg"],["김상진","p/05.jpg"],["김영겸","p/06.jpg"],["문재주","p/07.jpg"],["박병환","p/08.jpg"],["박중천","p/09.jpg"],["서병화","p/10.jpg"],["선우영진","p/11.jpg"],["소정화","p/12.jpg"],["송기율","p/13.jpg"],["송미정","p/14.jpg"],["안오식","p/15.jpg"],["안희수","p/16.jpg"],["오재일","p/17.jpg"],["오중기","p/18.jpg"],["이운하","p/19.jpg"],["전우권","p/20.jpg"],["조휘민","p/21.jpg"],["최경철","p/22.jpg"],["허세만","p/23.jpg"]];
 const PHOTO=Object.fromEntries(MEMBERS);
-// 회원 조(등급): A(상) · B(중) · C(하). 적지 않은 회원은 B조. 관리자 요청에 따라 여기서 정합니다.
-const GRADE={};
+// 회원 조(등급): 전체 기록의 승률로 자동으로 나눔. 5경기 이상 한 회원을 승률 순으로 상위 1/3 A조, 하위 1/3 C조, 나머지 B조.
+// 5경기 미만 회원은 B조. 기록이 쌓이면 자동으로 바뀝니다.
+let GRADE={};
+function autoGrade(list){const P={};for(const m of list){const r=m.sa>m.sb?1:m.sa<m.sb?-1:0;for(const[t,x]of[[m.a,r],[m.b,-r]])for(const n of t){const p=P[n]||(P[n]={n,gp:0,pt:0});p.gp++;p.pt+=x>0?1:x===0?0.5:0}}
+  const q=Object.values(P).filter(p=>p.gp>=5).map(p=>({n:p.n,r:p.pt/p.gp})).sort((a,b)=>b.r-a.r);const g={};const k=Math.floor(q.length/3);
+  if(q.length>=3)q.forEach((p,i)=>{g[p.n]=i<k?'A':i>=q.length-k?'C':'B'});GRADE=g}
 const GR={A:3,B:2,C:1},gr=n=>GR[GRADE[n]]||2;
 const MINGP=5; // 승률 순위에 들어가는 최소 경기 수 (해당자가 한 명도 없으면 전원 표시)
 const minFor=list=>list.some(p=>p.gp>=MINGP)?MINGP:0;
@@ -311,7 +315,7 @@ function listen(){
   let timer=setTimeout(()=>{if(!ready){setStatus('연결 지연');render()}},10000);
   if(unsub)unsub();
   unsub=col().onSnapshot({includeMetadataChanges:true},snap=>{
-    matches=snap.docs.filter(d=>d.exists).map(d=>clean(d.id,d.data()||{})).filter(m=>m.date&&m.a.length===2&&m.b.length===2).sort((x,y)=>(y.date+y.at).localeCompare(x.date+x.at));
+    matches=snap.docs.filter(d=>d.exists).map(d=>clean(d.id,d.data()||{})).filter(m=>m.date&&m.a.length===2&&m.b.length===2).sort((x,y)=>(y.date+y.at).localeCompare(x.date+x.at));autoGrade(matches);
     clearTimeout(timer);ready=true;setStatus(snap.metadata.fromCache?`오프라인 · 경기 ${matches.length}개`:`경기 ${matches.length}개`);
     render();
   },err=>{clearTimeout(timer);
@@ -407,7 +411,7 @@ V.stats=()=>{
   <div class="seg" role="group" aria-label="정렬">${Object.entries(keys).map(([k,l])=>`<button data-sort="${k}" aria-pressed="${sortKey===k}">${l}순</button>`).join('')}</div>
   ${isRate&&players.length&&!mg?`<p class="muted" style="margin:10px 2px 0">아직 ${MINGP}경기 이상 한 회원이 없어 모두 표시해요. ${MINGP}경기 이상이 생기면 그 회원들만 순위에 올라요.</p>`:''}<div class="card scroll" style="margin-top:10px">${players.length?`<table><thead><tr><th>#</th><th>회원</th><th>경기</th><th>승-무-패</th><th>승률</th><th>보정</th><th>득실</th>${hasRec?'<th>W</th><th>E</th><th>W−E</th>':''}</tr></thead><tbody>
   ${sorted.map((p,i)=>`${isRate&&p.gp<mg&&(i===0||sorted[i-1].gp>=mg)?`<tr><td colspan="7" style="text-align:left;color:var(--sub);font-size:14px;padding-top:16px">${MINGP}경기 미만 (승률 순위 제외)</td></tr>`:''}<tr${isRate&&p.gp<mg?' style="opacity:.6"':''}><td class="num">${isRate&&p.gp<mg?'–':i+1}</td><td class="nm"><div data-pl="${esc(p.n)}" style="cursor:pointer">${av(p.n,'sm')}<span style="text-decoration:underline;text-underline-offset:3px">${esc(p.n)}</span></div></td><td class="num">${p.gp}</td><td class="num">${p.w}-${p.d}-${p.l}</td><td><div style="display:flex;align-items:center;gap:6px;justify-content:flex-end"><span class="num">${pct(p.rate)}</span><div class="bar hide-s"><i style="width:${Math.round(p.rate*100)}%"></i></div></div></td><td class="num" style="color:var(--win);font-weight:900">${pct(p.arate)}</td><td class="num" style="color:${p.diff>0?'var(--win)':p.diff<0?'var(--lose)':'inherit'}">${p.diff>0?'+':''}${p.diff}</td>${hasRec?(p.rec?`<td class="num">${p.W}</td><td class="num">${p.E}</td><td class="num">${p.W-p.E>0?'+':''}${p.W-p.E}</td>`:'<td>–</td><td>–</td><td>–</td>'):''}</tr>`).join('')}</tbody></table>`:'<div class="empty">이 기간에는 기록된 경기가 없어요.</div>'}</div>
-  <p class="muted" style="margin:8px 2px 0;font-size:14px">보정 승률: 나보다 <b>윗조 파트너</b>와 이긴 경기는 <b>0.5승</b>으로 계산해요. 무승부는 0.5승.</p>
+  <p class="muted" style="margin:8px 2px 0;font-size:14px">보정 승률: 나보다 <b>윗조 파트너</b>와 이긴 경기는 <b>0.5승</b>으로 계산해요. 무승부도 0.5승.<br>조는 <b>전체 기록의 승률</b>로 자동으로 나눠요 (5경기 이상 회원 중 상위 ⅓ A조, 하위 ⅓ C조, 나머지 B조).</p>
   <h3>환상의 복식조 <span class="muted">· 2경기 이상</span></h3>
   <div class="card">${bp.length?bp.map(p=>`<div class="pair">${av(p.t[0],'sm')}${av(p.t[1],'sm')}<span class="n">${esc(p.t.join(' · '))}</span><span class="num" style="font-size:20px">${pct(p.w/p.gp)}</span><span class="muted">${p.gp}경기</span></div>`).join(''):'<div class="empty">같은 조로 2경기 이상 한 팀이 아직 없어요.</div>'}</div>
   <h3>최근 6개월 경기 수</h3><div class="card"><div class="fig"><svg id="trend" role="img" aria-label="월별 경기 수"></svg></div></div>`;
