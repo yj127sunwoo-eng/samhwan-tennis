@@ -317,10 +317,10 @@ function statsFor(list){
     const res=m.sa>m.sb?1:m.sa<m.sb?-1:0;
     for(const[t,mine,their,r]of[[m.a,m.sa,m.sb,res],[m.b,m.sb,m.sa,-res]]){
       for(const n of t){const p=g(n);p.gp++;r>0?p.w++:r<0?p.l++:p.d++;p.gf+=mine;p.ga+=their;const s=m.stats[n];if(s){p.W+=s.w;p.E+=s.e;p.GW+=s.gw;p.GE+=s.ge;p.rec++}}
-      const k=[...t].sort().join('·');const q=pairs[k]||(pairs[k]={k,t:[...t].sort(),gp:0,w:0});q.gp++;if(r>0)q.w++;
+      const k=[...t].sort().join('·');const q=pairs[k]||(pairs[k]={k,t:[...t].sort(),gp:0,w:0});q.gp++;if(r>0)q.w++;else if(r===0)q.w+=0.5;
     }
   }
-  const arr=Object.values(P).map(p=>({...p,rate:p.gp?p.w/p.gp:0,diff:p.gf-p.ga}));
+  const arr=Object.values(P).map(p=>({...p,rate:p.gp?(p.w+p.d*0.5)/p.gp:0,diff:p.gf-p.ga}));
   return{players:arr,pairs:Object.values(pairs)};
 }
 
@@ -396,17 +396,17 @@ V.stats=()=>{
   <div class="card"><div class="chips" style="margin-top:0"><div class="chip"><b class="num">${list.length}</b><span>경기</span></div><div class="chip"><b class="num">${players.length}</b><span>참여인원</span></div><div class="chip"><b class="num">${list.reduce((s,m)=>s+m.sa+m.sb,0)}</b><span>총 게임</span></div><div class="chip"><b class="num">${list.length?(list.reduce((s,m)=>s+m.sa+m.sb,0)/list.length).toFixed(1):'–'}</b><span>경기당 게임</span></div></div></div>
   <h3>회원 순위</h3>
   <div class="seg" role="group" aria-label="정렬">${Object.entries(keys).map(([k,l])=>`<button data-sort="${k}" aria-pressed="${sortKey===k}">${l}순</button>`).join('')}</div>
-  <div class="card scroll" style="margin-top:10px">${players.length?`<table><thead><tr><th>#</th><th>회원</th><th>경기</th><th>승-패</th><th>승률</th><th>득실</th>${hasRec?'<th>W</th><th>E</th><th>W−E</th>':''}</tr></thead><tbody>
-  ${sorted.map((p,i)=>`<tr><td class="num">${i+1}</td><td class="nm"><div data-pl="${esc(p.n)}" style="cursor:pointer">${av(p.n,'sm')}<span style="text-decoration:underline;text-underline-offset:3px">${esc(p.n)}</span></div></td><td class="num">${p.gp}</td><td class="num">${p.w}-${p.l}${p.d?'-'+p.d:''}</td><td><div style="display:flex;align-items:center;gap:6px;justify-content:flex-end"><span class="num">${pct(p.rate)}</span><div class="bar hide-s"><i style="width:${Math.round(p.rate*100)}%"></i></div></div></td><td class="num" style="color:${p.diff>0?'var(--win)':p.diff<0?'var(--lose)':'inherit'}">${p.diff>0?'+':''}${p.diff}</td>${hasRec?(p.rec?`<td class="num">${p.W}</td><td class="num">${p.E}</td><td class="num">${p.W-p.E>0?'+':''}${p.W-p.E}</td>`:'<td>–</td><td>–</td><td>–</td>'):''}</tr>`).join('')}</tbody></table>`:'<div class="empty">이 기간에는 기록된 경기가 없어요.</div>'}</div>
+  <div class="card scroll" style="margin-top:10px">${players.length?`<table><thead><tr><th>#</th><th>회원</th><th>경기</th><th>승-무-패</th><th>승률</th><th>득실</th>${hasRec?'<th>W</th><th>E</th><th>W−E</th>':''}</tr></thead><tbody>
+  ${sorted.map((p,i)=>`<tr><td class="num">${i+1}</td><td class="nm"><div data-pl="${esc(p.n)}" style="cursor:pointer">${av(p.n,'sm')}<span style="text-decoration:underline;text-underline-offset:3px">${esc(p.n)}</span></div></td><td class="num">${p.gp}</td><td class="num">${p.w}-${p.d}-${p.l}</td><td><div style="display:flex;align-items:center;gap:6px;justify-content:flex-end"><span class="num">${pct(p.rate)}</span><div class="bar hide-s"><i style="width:${Math.round(p.rate*100)}%"></i></div></div></td><td class="num" style="color:${p.diff>0?'var(--win)':p.diff<0?'var(--lose)':'inherit'}">${p.diff>0?'+':''}${p.diff}</td>${hasRec?(p.rec?`<td class="num">${p.W}</td><td class="num">${p.E}</td><td class="num">${p.W-p.E>0?'+':''}${p.W-p.E}</td>`:'<td>–</td><td>–</td><td>–</td>'):''}</tr>`).join('')}</tbody></table>`:'<div class="empty">이 기간에는 기록된 경기가 없어요.</div>'}</div>
   <h3>환상의 복식조 <span class="muted">· 2경기 이상</span></h3>
-  <div class="card">${bp.length?bp.map(p=>`<div class="pair">${av(p.t[0],'sm')}${av(p.t[1],'sm')}<span class="n">${esc(p.t.join(' · '))}</span><span class="num" style="font-size:20px">${pct(p.w/p.gp)}</span><span class="muted">${p.w}승 ${p.gp-p.w}패</span></div>`).join(''):'<div class="empty">같은 조로 2경기 이상 한 팀이 아직 없어요.</div>'}</div>
+  <div class="card">${bp.length?bp.map(p=>`<div class="pair">${av(p.t[0],'sm')}${av(p.t[1],'sm')}<span class="n">${esc(p.t.join(' · '))}</span><span class="num" style="font-size:20px">${pct(p.w/p.gp)}</span><span class="muted">${p.gp}경기</span></div>`).join(''):'<div class="empty">같은 조로 2경기 이상 한 팀이 아직 없어요.</div>'}</div>
   <h3>최근 6개월 경기 수</h3><div class="card"><div class="fig"><svg id="trend" role="img" aria-label="월별 경기 수"></svg></div></div>`;
 };
 V.players=()=>{
   if(playerSel){
     const n=playerSel,mine=matches.filter(m=>m.a.includes(n)||m.b.includes(n));const{players,pairs}=statsFor(mine);const p=players.find(x=>x.n===n)||{gp:0,w:0,l:0,rate:0,diff:0};
     const head=`<button class="mini" data-back style="margin-top:6px">‹ 회원 목록</button>
-    <div class="card" style="margin-top:12px"><div class="prof">${av(n,'lg')}<div><h2 style="margin:0">${esc(n)}</h2><div class="muted">통산 ${p.gp}경기 · ${p.w}승 ${p.l}패 · 승률 ${pct(p.rate)}</div></div></div></div>
+    <div class="card" style="margin-top:12px"><div class="prof">${av(n,'lg')}<div><h2 style="margin:0">${esc(n)}</h2><div class="muted">통산 ${p.gp}경기 · ${p.w}승 ${p.d?p.d+'무 ':''}${p.l}패 · 승률 ${pct(p.rate)}</div></div></div></div>
     <div class="ptabs"><button data-ptab="act" aria-pressed="${pTab==='act'}">활동</button><button data-ptab="stat" aria-pressed="${pTab==='stat'}">통계</button></div>`;
     if(pTab==='act'){
       const g={};for(const m of mine)(g[m.date]=g[m.date]||[]).push(m);
@@ -420,13 +420,13 @@ V.players=()=>{
     const partners=pairs.filter(q=>q.t.includes(n)).map(q=>({o:q.t.find(x=>x!==n),gp:q.gp,w:q.w})).sort((a,b)=>b.gp-a.gp).slice(0,5);
     const tr=monthsBack(6).map(m=>{const l=mine.filter(x=>ym(x.date)===m);const s=statsFor(l).players.find(x=>x.n===n);return{l:+m.slice(5)+'월',v:s?s.w:0}});
     barChart('ptrend',tr);
-    return head+`<div class="card"><div class="chips" style="margin-top:0"><div class="chip"><b class="num">${pct(p.rate)}</b><span>승률</span></div><div class="chip"><b class="num">${p.diff>0?'+':''}${p.diff}</b><span>게임 득실</span></div><div class="chip"><b class="num">${p.w}</b><span>승</span></div><div class="chip"><b class="num">${p.l}</b><span>패</span></div></div></div>
+    return head+`<div class="card"><div class="chips" style="margin-top:0"><div class="chip"><b class="num">${pct(p.rate)}</b><span>승률</span></div><div class="chip"><b class="num">${p.diff>0?'+':''}${p.diff}</b><span>게임 득실</span></div><div class="chip"><b class="num">${p.w}-${p.d}-${p.l}</b><span>승-무-패</span></div><div class="chip"><b class="num">${p.gp}</b><span>경기</span></div></div></div>
     <h3>함께한 파트너</h3><div class="card">${partners.length?partners.map(q=>`<div class="pair">${av(q.o,'sm')}<span class="n">${esc(q.o)}</span><span class="muted">${q.gp}경기</span><span class="num" style="font-size:20px">${pct(q.w/q.gp)}</span></div>`).join(''):'<div class="empty">아직 기록이 없어요.</div>'}</div>
     <h3>최근 6개월 승리 수</h3><div class="card"><div class="fig"><svg id="ptrend" role="img" aria-label="월별 승리 수"></svg></div></div>`;
   }
   const cm=ym(today()),st=Object.fromEntries(statsFor(matches.filter(m=>ym(m.date)===cm)).players.map(p=>[p.n,p]));
   return `<h2>회원 <span class="muted">${MEMBERS.length}명 · ${ymLabel(cm)} 기록</span></h2><p class="muted" style="margin:-4px 2px 12px">사진을 누르면 개인 성적(날짜·파트너·상대·점수)을 볼 수 있어요.</p>
-  <div class="grid">${MEMBERS.map(([n])=>{const p=st[n];return `<button class="pick" data-pl="${esc(n)}">${av(n)}<span>${esc(n)}</span><span class="muted num" style="font-size:13px">${p?`${p.w}승 ${p.l}패`:'–'}</span></button>`}).join('')}</div>
+  <div class="grid">${MEMBERS.map(([n])=>{const p=st[n];return `<button class="pick" data-pl="${esc(n)}">${av(n)}<span>${esc(n)}</span><span class="muted num" style="font-size:13px">${p?`${p.w}승 ${p.d?p.d+'무 ':''}${p.l}패`:'–'}</span></button>`}).join('')}</div>
   <div class="card" style="margin-top:28px"><h3 style="margin-top:0">관리자</h3>${isAdmin?`<p class="muted" style="margin:0 0 10px">이 휴대폰은 관리자예요. 경기 수정·삭제를 할 수 있어요.</p><button class="mini" id="admOut">관리자 해제</button>`:`<p class="muted" style="margin:0 0 10px">경기 수정·삭제는 관리자만 할 수 있어요.</p><div style="display:flex;gap:8px"><input type="password" id="admCode" placeholder="관리자 코드" autocapitalize="none" autocomplete="off"><button class="mini" id="admIn" style="min-height:46px;white-space:nowrap">확인</button></div><div class="err" id="admErr"></div>`}</div>
   ${CFG.firebase?`<div style="text-align:center;margin:20px 0 8px"><button class="mini" id="logout" data-armed="0" style="color:var(--sub)">클럽 코드 다시 입력</button></div>`:''}`;
 };
@@ -464,7 +464,7 @@ async function makeRankImage(){
   x.fillStyle='#fff';x.font=F(900,64);x.fillText('삼환테니스',190,105);
   x.fillStyle='#d4e83a';x.font=F(900,56);x.fillText((boardAll?'전체 기간':ymLabel(cm))+' 순위',190,175);
   x.fillStyle='#c9d6f5';x.font=F(500,32);x.fillText(`경기 ${list.length}개 · 참여인원 ${statsFor(list).players.length}명`,60,255);
-  const cols=[[60,'순위','left'],[300,'이름','left'],[640,'승-패','center'],[820,'승률','center'],[985,'득실','center']];
+  const cols=[[60,'순위','left'],[300,'이름','left'],[640,'승-무-패','center'],[820,'승률','center'],[985,'득실','center']];
   x.font=F(700,30);x.fillStyle='#9fb4dc';cols.forEach(([cx,l,al])=>{x.textAlign=al;x.fillText(l,cx,top-20)});x.textAlign='left';
   for(let i=0;i<st.length;i++){const p=st[i],y=top+i*rowH;
     x.fillStyle=i%2?'rgba(255,255,255,.04)':'rgba(255,255,255,.10)';x.fillRect(30,y,W-60,rowH-8);
@@ -472,11 +472,11 @@ async function makeRankImage(){
     const im=PHOTO[p.n]?await loadImg(PHOTO[p.n]):null;
     x.save();x.beginPath();x.arc(200,y+44,36,0,7);x.clip();if(im)x.drawImage(im,164,y+8,72,72);else{x.fillStyle='#6e7fa8';x.fillRect(164,y+8,72,72)}x.restore();
     x.fillStyle='#fff';x.font=F(700,42);x.fillText(p.n,260,y+60);
-    x.textAlign='center';x.font=F(700,40);x.fillText(`${p.w}-${p.l}`,640,y+60);
+    x.textAlign='center';x.font=F(700,40);x.fillText(`${p.w}-${p.d}-${p.l}`,640,y+60);
     x.fillStyle='#d4e83a';x.fillText(pct(p.rate),820,y+60);
     x.fillStyle=p.diff>0?'#8fd3ff':p.diff<0?'#ff9aa8':'#fff';x.fillText((p.diff>0?'+':'')+p.diff,985,y+60);x.textAlign='left'}
   if(!st.length){x.fillStyle='#fff';x.font=F(500,36);x.fillText('아직 기록된 경기가 없어요',60,top+60)}
-  x.fillStyle='#9fb4dc';x.font=F(500,28);x.fillText('승률이 같으면 경기 수 → 득실 순 · yj127sunwoo-eng.github.io/samhwan-tennis',60,H-60);
+  x.fillStyle='#9fb4dc';x.font=F(500,28);x.fillText('승률: 무승부는 반승 · 같으면 경기 수 → 득실 순 · yj127sunwoo-eng.github.io/samhwan-tennis',60,H-60);
   shotBlob=await new Promise(r=>c.toBlob(r,'image/png'));$('#shotImg').src=URL.createObjectURL(shotBlob);$('#shot').classList.add('on');
 }
 function syncForm(){if(!form)return;const d=$('#fd'),n=$('#fn'),det=$('#det');if(d)form.date=d.value;if(n)form.note=n.value;if(det)form.open=det.open}
