@@ -304,6 +304,7 @@ function makeMock(){ // 파일로 열었을 때만 쓰는 미리보기용 저장
 let col=()=>db.collection('matches');
 const CFG=window.TENNIS_CONFIG||{};
 let isAdmin=false;try{isAdmin=localStorage.getItem('adm')==='d9f8fbec4dfb8708'}catch(e){}
+const PWH='e153cedda0fde545c6a536ab1c48e51fef7803efab0e1ac75e07af2af50e4c37';let pwOk=false;try{pwOk=localStorage.getItem('pwok')===PWH.slice(0,16)}catch(e){}
 const ADMH='d9f8fbec4dfb8708a3c72047f93b970d5bd9046091fc02603eeb5aeb3e66a46b';
 try{const q=new URLSearchParams(location.search).get('c');if(q){localStorage.setItem('clubCode',q.toLowerCase().replace(/\s/g,''));history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
 const UA=navigator.userAgent||'',IS_KAKAO=/KAKAOTALK/i.test(UA),IS_IOS=/iPhone|iPad|iPod/i.test(UA),IS_STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -316,12 +317,20 @@ function installCard(){if(IS_STANDALONE)return '';
   if(IS_IOS)return `<div class="inst"><b>📲 앱으로 설치하기</b><p>Safari 아래 공유 버튼 □↑ → <b>"홈 화면에 추가"</b> → 추가</p></div>`;
   return `<div class="inst"><b>📲 앱으로 설치하기</b><p>크롬 오른쪽 위 <b>⋮</b> → <b>"홈 화면에 추가"</b> 또는 <b>"앱 설치"</b></p></div>`}
 let club='';try{club=(localStorage.getItem('clubCode')||'').toLowerCase()}catch(e){}
+function pwGate(msg){
+  $('#view').innerHTML=`<div class="gate card"><div style="font-size:44px">🎾</div><h2 style="margin-top:4px">삼테기 비밀번호</h2><p class="muted">회원 비밀번호 숫자 4자리를 넣어 주세요.<br>처음 한 번만 넣으면 이 휴대폰에 기억돼요.</p>
+  <input type="password" id="pw" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4" aria-label="비밀번호" style="font-size:34px;letter-spacing:14px;width:100%;max-width:240px;box-sizing:border-box;padding:10px;text-indent:14px;border:2px solid var(--line);border-radius:14px;display:block;margin:6px auto"><div class="err" id="pwerr">${esc(msg||'')}</div><button class="cta" id="pwIn">들어가기</button></div>`;
+  setStatus('');setTimeout(()=>{const i=$('#pw');if(i)i.focus()},100);
+}
+async function checkPw(){const i=$('#pw');if(!i)return;const v=i.value.replace(/\D/g,'');let h='';try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('samhwan:pw:'+v));h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){}
+  if(h===PWH){pwOk=true;try{localStorage.setItem('pwok',PWH.slice(0,16))}catch(e){}setStatus('연결 중…');connect()}else{i.value='';$('#pwerr').textContent='비밀번호가 맞지 않아요. 다시 넣어 주세요.';i.focus()}}
 function gate(msg){
   $('#view').innerHTML=`<div class="gate card"><h2 style="margin-top:4px">클럽 코드 입력</h2><p class="muted">삼환테니스 회원에게 받은 코드를 한 번만 입력하면 이 휴대폰에 기억돼요.</p>
   <input type="text" id="code" inputmode="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30" aria-label="클럽 코드"><div class="err" id="cerr">${esc(msg||'')}</div><button class="cta" id="enter">입장하기</button></div>`;
   setStatus('');
 }
 async function connect(){
+  if(!pwOk)return pwGate();
   if(location.protocol==='file:'&&!CFG.firebase){db=makeMock();window.__mock=db;col=()=>db.collection('matches');return listen()}
   if(!window.firebase||!CFG.firebase){setStatus('설정 필요');$('#view').innerHTML='<div class="card empty">앱 설정(config.js)이 아직 없어요.</div>';return}
   if(!club)return gate();
@@ -524,6 +533,7 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('button,a,[data-pl]');if(!t)return;
   const ds=t.dataset;
   if(t.id==='enter'){const c=$('#code').value.replace(/\s/g,'').toLowerCase();if(!/^[A-Za-z0-9_-]{4,30}$/.test(c)){$('#cerr').textContent='영문·숫자 4자 이상으로 입력해 주세요.';return}club=c;try{localStorage.setItem('clubCode',c)}catch(e){}setStatus('연결 중…');connect();return}
+  if(t.id==='pwIn'){checkPw();return}
   if(t.id==='admIn'){const v=($('#admCode').value||'').replace(/\s/g,'').toLowerCase();let h='';try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('samhwan:'+v));h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){}
     if(h===ADMH){isAdmin=true;try{localStorage.setItem('adm',ADMH.slice(0,16))}catch(e){}toast('관리자로 설정됐어요');render()}else{$('#admErr').textContent='관리자 코드가 맞지 않아요.'}return}
   if(t.id==='admOut'){isAdmin=false;try{localStorage.removeItem('adm')}catch(e){}toast('관리자를 해제했어요');render();return}
@@ -579,7 +589,8 @@ document.addEventListener('click',async e=>{
   if(ds.back!==undefined){playerSel=null;render();return}
 });
 let pendingDel=null;
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('on');if(e.key==='Enter'&&e.target&&e.target.id==='pw')checkPw()});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='pw'&&e.target.value.replace(/\D/g,'').length===4)checkPw()});
 document.addEventListener('change',e=>{if(view==='record')syncForm()});
 route();connect();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
