@@ -66,6 +66,7 @@ h3{font-size:16px;margin:18px 0 8px}
 .rk .rn{width:16px;color:var(--ball);font-size:18px}
 .rk .rname{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rk b{font-size:22px;line-height:1.1;display:block}
+.rk b small.raw{display:block;font-size:13px;font-weight:700;color:#c9d6f5;margin-top:2px}
 .rtx{min-width:0;flex:1}
 .rk .rname{display:block}
 .rk .av{width:38px;height:38px}
@@ -369,9 +370,9 @@ V.home=()=>{
   const byDiff=[...st].sort((a,b)=>b.diff-a.diff||b.rate-a.rate||b.gp-a.gp).slice(0,3);
   const most=[...st].sort((a,b)=>b.gp-a.gp)[0];
   const row=(r,i,v)=>`<div class="rk"><span class="rn num">${i+1}</span>${av(r.n)}<div class="rtx"><span class="rname">${esc(r.n)}</span><b class="num">${v}</b></div></div>`;
-  const col=(t,arr,f)=>`<div class="rcol"><div class="rt">${t}${t==='승률 순위'?`<small style="display:block;font-size:11px;font-weight:500;opacity:.85">보정 승률 · ${mg?MINGP+'경기 이상':MINGP+'경기 이상부터 정식'}</small>`:''}</div>${arr.length?arr.map((r,i)=>row(r,i,f(r))).join(''):`<div class="rk empty2">아직 기록 없음</div>`}</div>`;
+  const col=(t,arr,f)=>`<div class="rcol"><div class="rt">${t}${t==='승률 순위'?`<small style="display:block;font-size:11px;font-weight:500;opacity:.85">보정 승률 순 · ${mg?MINGP+'경기 이상':MINGP+'경기 이상부터 정식'}</small>`:''}</div>${arr.length?arr.map((r,i)=>row(r,i,f(r))).join(''):`<div class="rk empty2">아직 기록 없음</div>`}</div>`;
   return installCard()+`<section class="board"><div class="bhead"><div class="lbl">${boardAll?'전체 기간':ymLabel(cm)} 전광판 · 경기 ${list.length}개</div><div class="bseg"><button data-board="0" aria-pressed="${!boardAll}">이번 달</button><button data-board="1" aria-pressed="${boardAll}">전체</button></div></div>
-  <div class="ranks">${col('승률 순위',byRate,r=>pct(r.arate))}${col('득실 순위',byDiff,r=>(r.diff>0?'+':'')+r.diff)}</div>
+  <div class="ranks">${col('승률 순위',byRate,r=>`${pct(r.arate)}<small class="raw">승률 ${pct(r.rate)}</small>`)}${col('득실 순위',byDiff,r=>(r.diff>0?'+':'')+r.diff)}</div>
   <button class="cta" data-go="record">＋ 경기 결과 기록하기</button></section>
   ${st.length?`<button class="imgbtn" id="mkimg">📷 순위표 이미지 만들기 (단톡방 공유용)</button>`:''}
   ${most?`<p class="muted" style="margin:10px 2px 0">${boardAll?'전체':'이번 달'} 최다 출전: <b>${esc(most.n)}</b> ${most.gp}경기</p>`:''}
