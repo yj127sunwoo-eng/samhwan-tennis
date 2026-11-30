@@ -429,8 +429,7 @@ V.home=()=>{
   const row=(r,i,v)=>`<div class="rk"><span class="rn num">${i+1}</span>${av(r.n)}<div class="rtx"><span class="rname">${esc(r.n)}</span><b class="num">${v}</b></div></div>`;
   const col=(t,arr,f,cls='')=>`<div class="rcol ${cls}"><div class="rt">${t}${t!=='득실 순위'?`<small style="display:block;font-size:11px;font-weight:500;opacity:.85">${mg?MINGP+'경기 이상':MINGP+'경기 이상부터 정식'}</small>`:''}</div>${arr.length?arr.map((r,i)=>row(r,i,f(r))).join(''):`<div class="rk empty2">아직 기록 없음</div>`}</div>`;
   return installCard()+`<section class="board"><div class="bhead"><div class="lbl">${boardAll?'전체 기간':ymLabel(cm)} 전광판 · 경기 ${list.length}개</div><div class="bseg"><button data-board="0" aria-pressed="${!boardAll}">이번 달</button><button data-board="1" aria-pressed="${boardAll}">전체</button></div></div>
-  <div class="ranks">${col('보정승률 순위',byRate,r=>pct(r.arate))}${col('득실 순위',byDiff,r=>(r.diff>0?'+':'')+r.diff)}${col('승률 순위',byRaw,r=>pct(r.rate),'wide')}</div>
-  <button class="cta" data-go="record">＋ 경기 결과 기록하기</button></section>
+  <div class="ranks">${col('보정승률 순위',byRate,r=>pct(r.arate))}${col('득실 순위',byDiff,r=>(r.diff>0?'+':'')+r.diff)}${col('승률 순위',byRaw,r=>pct(r.rate),'wide')}</div></section>
   <button class="imgbtn" id="allrank">📊 전체 순위표 보기</button>
   ${most?`<p class="muted" style="margin:10px 2px 0">${boardAll?'전체':'이번 달'} 최다 출전: <b>${esc(most.n)}</b> ${most.gp}경기</p>`:''}
   <div style="display:flex;align-items:baseline;justify-content:space-between"><h2>최근 경기</h2>${matches.length?`<a href="#history" style="color:var(--win);font-weight:700;font-size:15px">${isAdmin?'전체 기록 · 수정 ›':'전체 기록 ›'}</a>`:''}</div><div class="card">${!ready?'<div class="empty">기록을 불러오는 중…</div>':matches.length?matches.slice(0,8).map(m=>matchRow(m,0)).join(''):'<div class="empty">아직 기록된 경기가 없어요.<br>첫 경기를 기록해 보세요.</div>'}</div>`;
