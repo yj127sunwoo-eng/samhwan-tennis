@@ -505,7 +505,7 @@ V.players=()=>{
   return `<h2>회원 <span class="muted">${MEMBERS.length}명 · ${ymLabel(cm)} 기록</span></h2><p class="muted" style="margin:-4px 2px 12px">사진을 누르면 개인 성적(날짜·파트너·상대·점수)을 볼 수 있어요.</p>
   <div class="grid">${MEMBERS.map(([n])=>{const p=st[n];return `<button class="pick" data-pl="${esc(n)}">${av(n)}<span>${esc(n)}${gtag(n)}</span><span class="muted num" style="font-size:13px">${p?`${p.w}승 ${p.d?p.d+'무 ':''}${p.l}패`:'–'}</span></button>`}).join('')}</div>
   ${isAdmin?`<div class="card" style="margin-top:28px"><h3 style="margin-top:0">그룹 정하기 <span class="muted" style="font-size:14px">관리자만 보여요</span></h3><p class="muted" style="margin:0 0 8px">직접 정한 그룹이 자동 그룹보다 우선해요. 비워 두면 승률로 자동.</p>${MEMBERS.map(([n])=>`<div class="grow">${av(n,'sm')}<span class="gn">${esc(n)}</span>${['A','B','C'].map(g=>`<button class="gbtn2 g${g}" data-grade="${esc(n)}|${g}" aria-pressed="${MANUAL[n]===g}">${g}</button>`).join('')}<button class="gbtn2" data-grade="${esc(n)}|" aria-pressed="${!MANUAL[n]}">자동</button></div>`).join('')}</div>`:''}
-  <div class="card" style="margin-top:28px"><h3 style="margin-top:0">관리자</h3>${isAdmin?`<p class="muted" style="margin:0 0 10px">이 휴대폰은 관리자예요. 경기 수정·삭제를 할 수 있어요.</p><button class="mini" id="admOut">관리자 해제</button>`:`<p class="muted" style="margin:0 0 10px">경기 수정·삭제는 관리자만 할 수 있어요.</p><div style="display:flex;gap:8px"><input type="password" id="admCode" placeholder="관리자 코드" autocapitalize="none" autocomplete="off"><button class="mini" id="admIn" style="min-height:46px;white-space:nowrap">확인</button></div><div class="err" id="admErr"></div>`}</div>
+  <div class="card" style="margin-top:28px"><h3 style="margin-top:0">관리자</h3>${isAdmin?`<p class="muted" style="margin:0 0 10px">이 휴대폰은 관리자예요. 경기 수정·삭제를 할 수 있어요.</p><button class="cta" id="backup" style="margin:4px 0 6px">📥 기록 백업 파일 만들기</button><p class="muted" style="margin:0 0 14px;font-size:14px">모든 경기 기록을 엑셀에서 열 수 있는 파일로 만들어요. 한 달에 한 번 카톡 "나와의 채팅"에 보내 두세요.</p><button class="mini" id="admOut">관리자 해제</button>`:`<p class="muted" style="margin:0 0 10px">경기 수정·삭제는 관리자만 할 수 있어요.</p><div style="display:flex;gap:8px"><input type="password" id="admCode" placeholder="관리자 코드" autocapitalize="none" autocomplete="off"><button class="mini" id="admIn" style="min-height:46px;white-space:nowrap">확인</button></div><div class="err" id="admErr"></div>`}</div>
   ${CFG.firebase?`<div style="text-align:center;margin:20px 0 8px"><button class="mini" id="logout" data-armed="0" style="color:var(--sub)">클럽 코드 다시 입력</button></div>`:''}`;
 };
 
@@ -599,6 +599,9 @@ document.addEventListener('click',async e=>{
     if(f.a.some(x=>!x)||f.b.some(x=>!x)){err.textContent='1팀과 2팀에 2명씩 골라 주세요.';return}
     if(!f.date){err.textContent='날짜를 입력해 주세요.';return}
     if(f.sa===0&&f.sb===0){err.textContent='스코어를 입력해 주세요.';return}
+    if(!f.id&&!skipDup){const key=x=>[...x].sort().join('|');const dup=matches.find(m=>m.date===f.date&&((key(m.a)===key(f.a)&&key(m.b)===key(f.b)&&m.sa===f.sa&&m.sb===f.sb)||(key(m.a)===key(f.b)&&key(m.b)===key(f.a)&&m.sa===f.sb&&m.sb===f.sa)));
+      if(dup){modalMode='dup';$('#mt').textContent='이미 저장된 경기 같아요';$('#mm').innerHTML=`같은 날 같은 4명, 같은 점수 경기가 이미 있어요.<br><b>${esc(dup.a.join('·'))} ${dup.sa}:${dup.sb} ${esc(dup.b.join('·'))}</b><br>다른 경기가 맞으면 "그래도 저장"을 누르세요.`;$('#mYes').textContent='그래도 저장';$('#modal').classList.add('on');$('#mNo').focus();return}}
+    skipDup=false;
     const stats={};
     const body={date:f.date,a:f.a,b:f.b,sa:f.sa,sb:f.sb,note:f.note.slice(0,200),stats,at:f.at||new Date().toISOString(),updated:new Date().toISOString()};
     t.disabled=true;t.textContent='저장 중…';
@@ -609,8 +612,10 @@ document.addEventListener('click',async e=>{
     return}
   if((ds.edit||ds.del)&&!isAdmin)return;
   if(ds.edit){const m=matches.find(x=>x.id===ds.edit);if(m){form=newForm(m);location.hash='record';if(view==='record')render()}return}
-  if(ds.del){pendingDel=ds.del;const m=matches.find(x=>x.id===ds.del);$('#mm').textContent=m?`${m.date} · ${m.a.join('·')} ${m.sa}:${m.sb} ${m.b.join('·')}`:'';$('#modal').classList.add('on');$('#mNo').focus();return}
+  if(ds.del){pendingDel=ds.del;modalMode='del';$('#mt').textContent='이 경기를 삭제할까요?';$('#mYes').textContent='삭제';const m=matches.find(x=>x.id===ds.del);$('#mm').textContent=m?`${m.date} · ${m.a.join('·')} ${m.sa}:${m.sb} ${m.b.join('·')}`:'';$('#modal').classList.add('on');$('#mNo').focus();return}
+  if(t.id==='backup'){await makeBackup();return}
   if(t.id==='mNo'){$('#modal').classList.remove('on');return}
+  if(t.id==='mYes'&&modalMode==='dup'){$('#modal').classList.remove('on');skipDup=true;const sb=$('#save');if(sb)sb.click();return}
   if(t.id==='mYes'){$('#modal').classList.remove('on');try{await col().doc(pendingDel).delete();toast('삭제했어요')}catch(x){toast('삭제하지 못했어요')}return}
   if(ds.mo){statMonth=shiftM(statMonth,+ds.mo);render();return}
   if(ds.all!==undefined){statAll=ds.all==='1';render();return}
@@ -618,7 +623,17 @@ document.addEventListener('click',async e=>{
   if(ds.pl){pTab='act';playerSel=ds.pl;if(view!=='players')location.hash='players';else{render();window.scrollTo(0,0)}return}
   if(ds.back!==undefined){playerSel=null;render();return}
 });
-let pendingDel=null;
+async function makeBackup(){
+  const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const rows=[['날짜','1팀 선수1','1팀 선수2','2팀 선수1','2팀 선수2','1팀 점수','2팀 점수','결과','메모','저장 시각','기록 번호']];
+  [...matches].sort((x,y)=>(x.date+x.at).localeCompare(y.date+y.at)).forEach(m=>rows.push([m.date,m.a[0],m.a[1],m.b[0],m.b[1],m.sa,m.sb,m.sa>m.sb?'1팀 승':m.sa<m.sb?'2팀 승':'무승부',m.note,m.at,m.id]));
+  rows.push([]);rows.push(['관리자가 정한 그룹']);Object.entries(MANUAL).forEach(([n,g])=>rows.push([n,g+'그룹']));
+  const csv='\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+  const name=`samtegi_backup_${today()}.csv`;const blob=new Blob([csv],{type:'text/csv'});
+  try{const file=new File([blob],name,{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});toast(`경기 ${matches.length}개를 백업했어요`);return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast(`경기 ${matches.length}개를 백업 파일로 저장했어요`);
+}
+let pendingDel=null,modalMode='del',skipDup=false;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('on');if(e.key==='Enter'&&e.target&&e.target.id==='pw')checkPw()});
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='pw'&&e.target.value.replace(/\D/g,'').length===4)checkPw()});
 document.addEventListener('change',e=>{if(view==='record')syncForm()});
