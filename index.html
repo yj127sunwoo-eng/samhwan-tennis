@@ -599,8 +599,8 @@ document.addEventListener('click',async e=>{
     if(f.a.some(x=>!x)||f.b.some(x=>!x)){err.textContent='1팀과 2팀에 2명씩 골라 주세요.';return}
     if(!f.date){err.textContent='날짜를 입력해 주세요.';return}
     if(f.sa===0&&f.sb===0){err.textContent='스코어를 입력해 주세요.';return}
-    if(!f.id&&!skipDup){const key=x=>[...x].sort().join('|');const dup=matches.find(m=>m.date===f.date&&((key(m.a)===key(f.a)&&key(m.b)===key(f.b)&&m.sa===f.sa&&m.sb===f.sb)||(key(m.a)===key(f.b)&&key(m.b)===key(f.a)&&m.sa===f.sb&&m.sb===f.sa)));
-      if(dup){modalMode='dup';$('#mt').textContent='이미 저장된 경기 같아요';$('#mm').innerHTML=`같은 날 같은 4명, 같은 점수 경기가 이미 있어요.<br><b>${esc(dup.a.join('·'))} ${dup.sa}:${dup.sb} ${esc(dup.b.join('·'))}</b><br>다른 경기가 맞으면 "그래도 저장"을 누르세요.`;$('#mYes').textContent='그래도 저장';$('#modal').classList.add('on');$('#mNo').focus();return}}
+    if(!f.id&&!skipDup){const key=x=>[...x].sort().join('|');const recent=m=>{const t=Date.parse(m.at);return !isNaN(t)&&Math.abs(Date.now()-t)<15*60*1000};const dup=matches.find(m=>m.date===f.date&&recent(m)&&((key(m.a)===key(f.a)&&key(m.b)===key(f.b)&&m.sa===f.sa&&m.sb===f.sb)||(key(m.a)===key(f.b)&&key(m.b)===key(f.a)&&m.sa===f.sb&&m.sb===f.sa)));
+      if(dup){modalMode='dup';$('#mt').textContent='이미 저장된 경기 같아요';$('#mm').innerHTML=`방금(15분 안에) 같은 4명, 같은 점수 경기가 저장됐어요.<br><b>${esc(dup.a.join('·'))} ${dup.sa}:${dup.sb} ${esc(dup.b.join('·'))}</b><br>다른 경기가 맞으면 "그래도 저장"을 누르세요.`;$('#mYes').textContent='그래도 저장';$('#modal').classList.add('on');$('#mNo').focus();return}}
     skipDup=false;
     const stats={};
     const body={date:f.date,a:f.a,b:f.b,sa:f.sa,sb:f.sb,note:f.note.slice(0,200),stats,at:f.at||new Date().toISOString(),updated:new Date().toISOString()};
