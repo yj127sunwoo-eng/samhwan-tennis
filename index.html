@@ -176,7 +176,7 @@ td.nm div{display:flex;align-items:center;gap:8px}
 .chip b{display:block;font-size:26px;line-height:1.1}
 .chip span{font-size:12px;color:var(--sub)}
 /* 하단 탭 */
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;color:var(--sub);text-decoration:none;font-size:12px;font-weight:700}
 nav a svg{width:24px;height:24px}
 nav a[aria-current=page]{color:var(--court)}
@@ -280,7 +280,6 @@ nav a{font-size:14px}nav a svg{width:28px;height:28px}
 <nav aria-label="메뉴">
   <a href="#" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
   <a href="#record" data-v="record"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>경기 기록</a>
-  <a href="#stats" data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>월별 통계</a>
   <a href="#players" data-v="players"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.4 2.4 4 5.2"/></svg>회원</a>
 </nav>
 <div class="shot" id="shot"><p>👇 이미지를 <b>길게 눌러 저장</b>하거나 아래 버튼으로 카톡에 보내세요</p><img id="shotImg" alt="순위표 이미지"><div class="row"><button class="go" id="shotShare">💬 카톡으로 보내기</button><button class="no" id="shotClose">닫기</button></div></div>
@@ -529,7 +528,7 @@ function render(){
   if(!club&&CFG.firebase&&location.protocol!=='file:')return gate();
   const v=V[view]?view:'home';
   $('#view').innerHTML=V[v]();
-  document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.v===(v==='history'?'home':v))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.v===(v==='history'||v==='stats'?'home':v))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
 }
 function route(){const h=location.hash.slice(1);view=['record','stats','players','history'].includes(h)?h:'home';if(view!=='players')playerSel=null;render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
