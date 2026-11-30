@@ -319,10 +319,11 @@ const CFG=window.TENNIS_CONFIG||{};
 let isAdmin=false;try{isAdmin=localStorage.getItem('adm')==='d9f8fbec4dfb8708'}catch(e){}
 const PWH='e153cedda0fde545c6a536ab1c48e51fef7803efab0e1ac75e07af2af50e4c37';let pwOk=false;try{pwOk=localStorage.getItem('pwok')===PWH.slice(0,16)}catch(e){}
 const ADMH='d9f8fbec4dfb8708a3c72047f93b970d5bd9046091fc02603eeb5aeb3e66a46b';
+const ORIG_URL=location.href,DEFAULT_CLUB='samhwan5500';
 try{const q=new URLSearchParams(location.search).get('c');if(q){localStorage.setItem('clubCode',q.toLowerCase().replace(/\s/g,''));history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
 const UA=navigator.userAgent||'',IS_KAKAO=/KAKAOTALK/i.test(UA),IS_IOS=/iPhone|iPad|iPod/i.test(UA),IS_STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,IS_SAMSUNG=/SamsungBrowser/i.test(UA);
 let instSeen=false;try{instSeen=localStorage.getItem('instSeen')==='1'}catch(e){}
-if(IS_KAKAO&&!IS_IOS){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}
+if(IS_KAKAO&&!IS_IOS){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(ORIG_URL)}
 let installEvt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(view==='home')render()});
 window.addEventListener('appinstalled',()=>{installEvt=null;instSeen=true;try{localStorage.setItem('instSeen','1')}catch(e){}toast('설치됐어요! 홈 화면의 아이콘으로 열어 보세요');render()});
 function installCard(){if(IS_STANDALONE)return '';
@@ -331,6 +332,7 @@ function installCard(){if(IS_STANDALONE)return '';
   if(IS_IOS)return `<div class="inst"><b>📲 앱으로 설치하기</b><p>Safari 아래 공유 버튼 □↑ → <b>"홈 화면에 추가"</b> → 추가</p></div>`;
   return `<div class="inst"><b>📲 앱으로 설치하기</b><p>크롬 오른쪽 위 <b>⋮</b> → <b>"홈 화면에 추가"</b> 또는 <b>"앱 설치"</b></p></div>`}
 let club='';try{club=(localStorage.getItem('clubCode')||'').toLowerCase()}catch(e){}
+if(!club)club=DEFAULT_CLUB;
 function pwGate(msg){
   $('#view').innerHTML=`<div class="gate card"><div style="font-size:44px">🎾</div><h2 style="margin-top:4px">삼테기 비밀번호</h2><p class="muted">회원 비밀번호 숫자 4자리를 넣어 주세요.<br>처음 한 번만 넣으면 이 휴대폰에 기억돼요.</p>
   <input type="password" id="pw" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4" aria-label="비밀번호" style="font-size:34px;letter-spacing:14px;width:100%;max-width:240px;box-sizing:border-box;padding:10px;text-indent:14px;border:2px solid var(--line);border-radius:14px;display:block;margin:6px auto"><div class="err" id="pwerr">${esc(msg||'')}</div><button class="cta" id="pwIn">들어가기</button></div>`;
@@ -362,7 +364,7 @@ function listen(){
     clearTimeout(timer);ready=true;setStatus(snap.metadata.fromCache?`오프라인 · 경기 ${matches.length}개`:`경기 ${matches.length}개`);
     render();
   },err=>{clearTimeout(timer);
-    if(err&&err.code==='permission-denied'){try{localStorage.removeItem('clubCode')}catch(e){}club='';ready=false;return gate('코드가 맞지 않아요. 다시 확인해 주세요.')}
+    if(err&&err.code==='permission-denied'){if(club!==DEFAULT_CLUB){club=DEFAULT_CLUB;try{localStorage.setItem('clubCode',club)}catch(e){}ready=false;return connect()}try{localStorage.removeItem('clubCode')}catch(e){}club='';ready=false;return gate('연결이 막혔어요. 총무에게 알려 주세요.')}
     ready=true;setStatus('연결 끊김');render()});
 }
 /* ---------- 통계 계산 ---------- */
