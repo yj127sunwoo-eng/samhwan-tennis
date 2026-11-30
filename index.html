@@ -190,6 +190,7 @@ nav a[aria-current=page]{color:var(--court)}
 .isteps li{word-break:keep-all;counter-increment:s;position:relative;padding:12px 12px 12px 58px;background:#fff7d6;border-radius:14px;margin-bottom:10px;color:#3b3000}
 .isteps li:before{content:counter(s);position:absolute;left:12px;top:10px;width:34px;height:34px;border-radius:50%;background:#0f2a5c;color:#d4e83a;font-weight:900;display:flex;align-items:center;justify-content:center}
 .iskip{margin-top:20px;background:none;border:0;color:var(--sub);font-size:17px;text-decoration:underline;padding:12px;cursor:pointer}
+.bhelp{margin:8px 2px 0;font-size:15px;line-height:1.6;color:var(--sub);word-break:keep-all}.bhelp b{color:var(--ink)}
 .sheetbg{position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:40}
 .sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;display:flex;flex-direction:column;background:var(--bg,#eef2fb);border-radius:22px 22px 0 0;z-index:41;box-shadow:0 -10px 30px rgba(0,0,0,.3);animation:sup .25s ease-out}
 @keyframes sup{from{transform:translateY(40%)}to{transform:none}}
@@ -459,8 +460,7 @@ V.record=()=>{
   <label class="f">선수와 스코어 <span class="muted">· 빈 칸을 누르면 선수 명단이 떠요</span></label>
   <div class="slots"><div class="side ${f.act&&f.act[0]==='a'?'on':''}"><span class="tag">🔵 1팀</span>${slot('a',0)}${slot('a',1)}${stp('a')}</div>
   <div class="side bt ${f.act&&f.act[0]==='b'?'on':''}"><span class="tag">🟠 2팀</span>${slot('b',0)}${slot('b',1)}${stp('b')}</div></div>
-  <p class="tip">💡 <b>팀 짜기 요령</b> · <span class="gt gA">A</span>그룹 1명 + <span class="gt gC">C</span>그룹 1명을 한 편으로, <span class="gt gB">B</span>그룹 2명을 한 편으로 하면 실력이 비슷해요.</p>
-  ${four.length===4?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="mini" id="balance" style="min-height:48px;font-size:15px;font-weight:700">⚖️ 실력 균형 나누기</button><button class="mini" id="shuffle" style="min-height:48px;font-size:15px;font-weight:700">🎲 랜덤 나누기</button></div>`:''}
+  ${four.length===4?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="mini" id="balance" style="min-height:48px;font-size:15px;font-weight:700">⚖️ 실력 균형 나누기</button><button class="mini" id="shuffle" style="min-height:48px;font-size:15px;font-weight:700">🎲 랜덤 나누기</button></div><p class="bhelp"><b>⚖️ 실력 균형</b> 지금까지 승률을 보고 두 팀 실력이 가장 비슷하게 나눠 줘요.<br><b>🎲 랜덤</b> 고른 4명을 아무렇게나 섞어 팀을 나눠요.</p>`:''}
   <div class="err" id="ferr"></div>
   <button class="cta" id="save" ${canWrite?'':'disabled'}>${f.id?'수정 저장':'경기결과 저장'}</button>
   ${f.id?'<button class="mini" id="cancel" style="width:100%;margin-top:8px;min-height:46px">수정 취소</button>':''}
