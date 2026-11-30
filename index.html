@@ -330,6 +330,7 @@ function installCard(){if(IS_STANDALONE)return '';
   if(IS_KAKAO)return `<div class="inst"><b>📲 앱으로 설치하려면</b><p>${IS_IOS?'오른쪽 아래 <b>⋯</b> 또는 공유 버튼 → <b>"Safari로 열기"</b>를 누른 뒤, Safari 아래 공유 버튼 □↑ → <b>"홈 화면에 추가"</b>':'오른쪽 위 <b>⋮</b> → <b>"다른 브라우저로 열기"</b>를 누르면 크롬에서 설치할 수 있어요'}</p></div>`;
   if(installEvt)return `<button class="inst ib" id="installBtn"><b>📲 이 휴대폰에 앱 설치하기</b><span>누르면 홈 화면에 🎾 아이콘이 생겨요</span></button>`;
   if(IS_IOS)return `<div class="inst"><b>📲 앱으로 설치하기</b><p>Safari 아래 공유 버튼 □↑ → <b>"홈 화면에 추가"</b> → 추가</p></div>`;
+  if(IS_SAMSUNG)return `<div class="inst"><b>📲 앱으로 설치하기</b><p>화면 아래 오른쪽 <b>≡</b> → <b>"현재 페이지 추가"</b> → <b>"홈 화면"</b> → 추가</p></div>`;
   return `<div class="inst"><b>📲 앱으로 설치하기</b><p>크롬 오른쪽 위 <b>⋮</b> → <b>"홈 화면에 추가"</b> 또는 <b>"앱 설치"</b></p></div>`}
 let club='';try{club=(localStorage.getItem('clubCode')||'').toLowerCase()}catch(e){}
 if(!club)club=DEFAULT_CLUB;
