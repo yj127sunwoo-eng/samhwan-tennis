@@ -424,7 +424,7 @@ function statsFor(list){
 }
 
 /* ---------- 화면 ---------- */
-let pTab='act';let boardAll=false;try{boardAll=localStorage.getItem('boardAll')==='1'}catch(e){}
+let pTab='act';let boardAll=true;try{boardAll=localStorage.getItem('boardMode')!=='month'}catch(e){}
 let view='home',form=null,statMonth=ym(today()),statAll=false,sortKey='arate',playerSel=null;
 const V={};
 function matchRow(m,actions){
@@ -666,7 +666,7 @@ document.addEventListener('click',async e=>{
   if(ds.grade&&isAdmin){const[n,g]=ds.grade.split('|');const next={...MANUAL};if(g)next[n]=g;else delete next[n];
     try{await col().doc('_grades').set({date:'grades',a:['-','-'],b:['-','-'],sa:0,sb:0,g:next,updated:new Date().toISOString()});MANUAL=next;autoGrade(matches);render();toast(`${n} → ${g?g+'그룹':'자동'}`)}catch(x){toast('저장하지 못했어요')}return}
   if(ds.ptab){pTab=ds.ptab;render();return}
-  if(ds.board!==undefined){boardAll=ds.board==='1';try{localStorage.setItem('boardAll',ds.board)}catch(e){}render();return}
+  if(ds.board!==undefined){boardAll=ds.board==='1';try{localStorage.setItem('boardMode',boardAll?'all':'month')}catch(e){}render();return}
   if(ds.go){location.hash=ds.go;return}
   if(view==='record')syncForm();
   if(ds.pick!==undefined){place(ds.pick);return}
