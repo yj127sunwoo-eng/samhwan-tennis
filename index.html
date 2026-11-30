@@ -191,6 +191,8 @@ nav a[aria-current=page]{color:var(--court)}
 .isteps li:before{content:counter(s);position:absolute;left:12px;top:10px;width:34px;height:34px;border-radius:50%;background:#0f2a5c;color:#d4e83a;font-weight:900;display:flex;align-items:center;justify-content:center}
 .iskip{margin-top:20px;background:none;border:0;color:var(--sub);font-size:17px;text-decoration:underline;padding:12px;cursor:pointer}
 .tmcard{margin-top:14px}
+.imgbtn.tmbtn{background:#1fa38a;border-color:#1fa38a;color:#fff}
+@media (prefers-color-scheme:dark){.imgbtn.tmbtn{background:#178a74;border-color:#178a74;color:#fff}}
 .tmrow{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}
 .tmside{border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;background:#eef4ff}.tmside.b{background:#fff3e8}
 .tmside b{font-size:16px}.tmvs{font-weight:900;color:var(--sub)}
@@ -416,14 +418,13 @@ function splitRandom(all,prev){const key=x=>[x[0],x[1]].sort().join('|');const o
   for(let i=0;i<20;i++){p=[...all];for(let j=p.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[p[j],p[k]]=[p[k],p[j]]}if([key(p.slice(0,2)),key(p.slice(2))].sort().join('/')!==old)break}
   return {A:p.slice(0,2),B:p.slice(2)}}
 let tm={sel:[],A:null,B:null,open:false,how:''};
-function teamCard(){return `<button class="imgbtn" id="tmOpen" style="margin-top:10px">🤝 경기 전 팀짜기 도우미</button>`}
+function teamCard(){return `<button class="imgbtn tmbtn" id="tmOpen" style="margin-top:10px">🤝 게임 전 팀짜기 도우미</button>`}
 function teamResult(){
   const chip=n=>`<div class="tmp">${av(n,'sm')}<span>${esc(n)}</span>${gtag(n)}</div>`;
   return `<p class="muted" style="margin:0 0 10px;font-size:15px">${tm.how==='bal'?'⚖️ 실력이 비슷하게 나눴어요':'🎲 랜덤으로 나눴어요'}</p>
   <div class="tmrow"><div class="tmside a"><b>🔵 1팀</b>${tm.A.map(chip).join('')}</div><div class="tmvs">VS</div><div class="tmside b"><b>🟠 2팀</b>${tm.B.map(chip).join('')}</div></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="mini" id="tmBal" style="min-height:50px;font-size:15px;font-weight:800">⚖️ 실력 균형으로</button><button class="mini" id="tmRnd" style="min-height:50px;font-size:15px;font-weight:800">🎲 랜덤으로</button></div>
   <p class="bhelp"><b>⚖️ 실력 균형</b> 지금까지 승률을 보고 두 팀 실력이 가장 비슷하게 나눠 줘요.<br><b>🎲 랜덤</b> 고른 4명을 아무렇게나 섞어 팀을 나눠요.</p>
-  <button class="cta" id="tmGo" style="margin-top:12px">경기 끝나면: 이 팀으로 결과 기록하기 →</button>
   <button class="iskip" id="tmPick" style="display:block;margin:6px auto 0">선수 다시 고르기</button>`;
 }
 function teamSheet(){
@@ -433,7 +434,7 @@ function teamSheet(){
   const sec=(k,label,arr)=>arr.length?`<div class="grp g${k}"><b>${label}</b><span>${arr.length}명</span></div><div class="grid">${arr.map(btn).join('')}</div>`:'';
   const body=split?sec('A','A그룹 · 상위',G.A)+sec('B','B그룹 · 중간',G.B)+sec('C','C그룹 · 하위',G.C):sec('B','전체 회원',G.B);
   const title=tm.A?'🤝 팀짜기 도우미':`🤝 오늘 칠 4명을 고르세요 (${tm.sel.length}/4)`;
-  return `<div class="sheetbg" data-tclose="1"></div><div class="sheet" role="dialog" aria-label="경기 전 팀짜기 도우미"><div class="shead"><b>${title}</b><button class="sx" data-tclose="1" aria-label="닫기">✕ 닫기</button></div><div class="sbody">${tm.A?teamResult():body}</div></div>`;
+  return `<div class="sheetbg" data-tclose="1"></div><div class="sheet" role="dialog" aria-label="게임 전 팀짜기 도우미"><div class="shead"><b>${title}</b><button class="sx" data-tclose="1" aria-label="닫기">✕ 닫기</button></div><div class="sbody">${tm.A?teamResult():body}</div></div>`;
 }
 function instSteps(){
   const li=a=>`<ol class="isteps">${a.map(x=>`<li>${x}</li>`).join('')}</ol>`;
