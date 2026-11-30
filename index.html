@@ -182,6 +182,14 @@ nav a svg{width:24px;height:24px}
 nav a[aria-current=page]{color:var(--court)}
 @media (prefers-color-scheme:dark){nav a[aria-current=page]{color:var(--ball)}}
 .inst{display:block;width:100%;text-align:left;background:#fff7d6;border:2px solid #e8c84a;color:#4a3b00;border-radius:16px;padding:14px;margin-bottom:12px;font-size:15px}
+.iscreen{background:var(--card);border-radius:20px;padding:26px 20px;text-align:center;margin-top:8px}
+.ibig{font-size:64px;line-height:1}.iscreen h2{font-size:26px;margin:12px 0 8px;word-break:keep-all}
+.isub{font-size:17px;line-height:1.55;color:var(--sub);margin:0;word-break:keep-all}
+.igo{font-size:26px!important;min-height:76px;margin-top:22px}
+.isteps{text-align:left;font-size:19px;line-height:1.5;margin:22px 0 0;padding-left:0;list-style:none;counter-reset:s}
+.isteps li{word-break:keep-all;counter-increment:s;position:relative;padding:12px 12px 12px 58px;background:#fff7d6;border-radius:14px;margin-bottom:10px;color:#3b3000}
+.isteps li:before{content:counter(s);position:absolute;left:12px;top:10px;width:34px;height:34px;border-radius:50%;background:#0f2a5c;color:#d4e83a;font-weight:900;display:flex;align-items:center;justify-content:center}
+.iskip{margin-top:20px;background:none;border:0;color:var(--sub);font-size:17px;text-decoration:underline;padding:12px;cursor:pointer}
 .inst p{margin:6px 0 0;line-height:1.5}.inst.ib{background:var(--ball);border-color:var(--ball);color:#13240a;cursor:pointer}
 .inst.ib b{display:block;font-size:18px}.inst.ib span{font-size:14px}
 .ptabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
@@ -312,10 +320,11 @@ let isAdmin=false;try{isAdmin=localStorage.getItem('adm')==='d9f8fbec4dfb8708'}c
 const PWH='e153cedda0fde545c6a536ab1c48e51fef7803efab0e1ac75e07af2af50e4c37';let pwOk=false;try{pwOk=localStorage.getItem('pwok')===PWH.slice(0,16)}catch(e){}
 const ADMH='d9f8fbec4dfb8708a3c72047f93b970d5bd9046091fc02603eeb5aeb3e66a46b';
 try{const q=new URLSearchParams(location.search).get('c');if(q){localStorage.setItem('clubCode',q.toLowerCase().replace(/\s/g,''));history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
-const UA=navigator.userAgent||'',IS_KAKAO=/KAKAOTALK/i.test(UA),IS_IOS=/iPhone|iPad|iPod/i.test(UA),IS_STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const UA=navigator.userAgent||'',IS_KAKAO=/KAKAOTALK/i.test(UA),IS_IOS=/iPhone|iPad|iPod/i.test(UA),IS_STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,IS_SAMSUNG=/SamsungBrowser/i.test(UA);
+let instSeen=false;try{instSeen=localStorage.getItem('instSeen')==='1'}catch(e){}
 if(IS_KAKAO&&!IS_IOS){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}
 let installEvt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(view==='home')render()});
-window.addEventListener('appinstalled',()=>{installEvt=null;toast('설치됐어요! 홈 화면의 아이콘으로 열어 보세요');render()});
+window.addEventListener('appinstalled',()=>{installEvt=null;instSeen=true;try{localStorage.setItem('instSeen','1')}catch(e){}toast('설치됐어요! 홈 화면의 아이콘으로 열어 보세요');render()});
 function installCard(){if(IS_STANDALONE)return '';
   if(IS_KAKAO)return `<div class="inst"><b>📲 앱으로 설치하려면</b><p>${IS_IOS?'오른쪽 아래 <b>⋯</b> 또는 공유 버튼 → <b>"Safari로 열기"</b>를 누른 뒤, Safari 아래 공유 버튼 □↑ → <b>"홈 화면에 추가"</b>':'오른쪽 위 <b>⋮</b> → <b>"다른 브라우저로 열기"</b>를 누르면 크롬에서 설치할 수 있어요'}</p></div>`;
   if(installEvt)return `<button class="inst ib" id="installBtn"><b>📲 이 휴대폰에 앱 설치하기</b><span>누르면 홈 화면에 🎾 아이콘이 생겨요</span></button>`;
@@ -380,7 +389,22 @@ function matchRow(m,actions){
   const team=(t,w,r)=>`<div class="team ${r?'r':''} ${w?'w':''}">${t.map(n=>`<div class="p">${av(n,'sm')}<span>${esc(n)}</span></div>`).join('')}</div>`;
   return `<div class="match">${team(m.a,wa)}<div class="score num"><span class="${wa?'wn':''}">${m.sa}</span> : <span class="${wb?'wn':''}">${m.sb}</span><small>${esc(m.date.slice(5).replace('-','.'))}</small></div>${team(m.b,wb,1)}${actions&&canWrite&&isAdmin?`<div class="mact"><button class="mini" data-edit="${esc(m.id)}">수정</button><button class="mini danger" data-del="${esc(m.id)}">삭제</button></div>`:''}</div>`;
 }
+function instSteps(){
+  const li=a=>`<ol class="isteps">${a.map(x=>`<li>${x}</li>`).join('')}</ol>`;
+  if(IS_KAKAO&&IS_IOS)return li(['화면 오른쪽 아래 <b>⋯</b> (또는 공유 버튼)을 누르세요','<b>"Safari로 열기"</b>를 누르세요','Safari 아래쪽 공유 버튼 <b>□↑</b>을 누르세요','<b>"홈 화면에 추가"</b> → <b>추가</b>를 누르면 끝!']);
+  if(IS_KAKAO)return li(['화면 오른쪽 위 <b>⋮</b>를 누르세요','<b>"다른 브라우저로 열기"</b>를 누르세요','열린 화면에서 이 안내가 다시 나오면 그대로 따라 하세요']);
+  if(IS_IOS)return li(['화면 아래쪽 공유 버튼 <b>□↑</b>을 누르세요','아래로 조금 내려 <b>"홈 화면에 추가"</b>를 누르세요','오른쪽 위 <b>추가</b>를 누르면 끝!']);
+  if(IS_SAMSUNG)return li(['화면 아래 오른쪽 <b>≡</b> (줄 세 개)를 누르세요','<b>"현재 페이지 추가"</b> → <b>"홈 화면"</b>을 누르세요','<b>추가</b>를 누르면 끝!']);
+  return li(['화면 오른쪽 위 <b>⋮</b> (점 세 개)를 누르세요','<b>"홈 화면에 추가"</b> 또는 <b>"앱 설치"</b>를 누르세요','<b>설치</b> (또는 <b>추가</b>)를 누르면 끝!']);
+}
+function installScreen(){
+  return `<section class="iscreen"><div class="ibig">📲</div><h2>삼테기를 휴대폰에 설치하세요</h2>
+  <p class="isub">한 번만 하면 다음부터 홈 화면의 <b>🎾 삼테기</b> 아이콘을 눌러 바로 열려요.</p>
+  ${installEvt?`<button class="cta igo" id="installBtn">설치하기</button><p class="isub" style="margin-top:10px">누른 뒤 나오는 창에서 <b>설치</b>를 한 번 더 누르세요</p>`:instSteps()}
+  <button class="iskip" id="instSkip">나중에 할게요 (그냥 쓰기)</button></section>`;
+}
 V.home=()=>{
+  if(!IS_STANDALONE&&!instSeen)return installScreen();
   const cm=ym(today()),list=boardAll?matches:matches.filter(m=>ym(m.date)===cm),st=statsFor(list).players;
   const pool=st.some(p=>p.gp>=2)?st.filter(p=>p.gp>=2):st;
   const mg=minFor(st);const byRate=st.filter(p=>p.gp>=mg).sort((a,b)=>b.arate-a.arate||b.rate-a.rate||b.gp-a.gp||b.diff-a.diff).slice(0,3);
@@ -543,6 +567,7 @@ document.addEventListener('click',async e=>{
     if(h===ADMH){isAdmin=true;try{localStorage.setItem('adm',ADMH.slice(0,16))}catch(e){}toast('관리자로 설정됐어요');render()}else{$('#admErr').textContent='관리자 코드가 맞지 않아요.'}return}
   if(t.id==='admOut'){isAdmin=false;try{localStorage.removeItem('adm')}catch(e){}toast('관리자를 해제했어요');render();return}
   if(t.id==='logout'){if(t.dataset.armed!=='1'){t.dataset.armed='1';t.textContent='한 번 더 누르면 코드 입력 화면으로 가요';t.style.color='var(--lose)';setTimeout(()=>{if(t.isConnected){t.dataset.armed='0';t.textContent='클럽 코드 다시 입력';t.style.color='var(--sub)'}},4000);return}try{localStorage.removeItem('clubCode')}catch(e){}location.reload();return}
+  if(t.id==='instSkip'){instSeen=true;try{localStorage.setItem('instSeen','1')}catch(e){}render();window.scrollTo(0,0);return}
   if(t.id==='installBtn'&&installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;render();return}
   if(t.id==='mkimg'){t.disabled=true;t.textContent='만드는 중…';try{await makeRankImage()}catch(x){toast('이미지를 만들지 못했어요')}t.disabled=false;t.textContent='📷 순위표 이미지 만들기 (단톡방 공유용)';return}
   if(t.id==='shotClose'){$('#shot').classList.remove('on');return}
