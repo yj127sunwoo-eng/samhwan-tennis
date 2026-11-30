@@ -415,8 +415,9 @@ function matchRow(m,actions){
   return `<div class="match">${team(m.a,wa)}<div class="score num"><span class="${wa?'wn':''}">${m.sa}</span> : <span class="${wb?'wn':''}">${m.sb}</span><small>${esc(m.date.slice(5).replace('-','.'))}</small></div>${team(m.b,wb,1)}${actions&&canWrite&&isAdmin?`<div class="mact"><button class="mini" data-edit="${esc(m.id)}">수정</button><button class="mini danger" data-del="${esc(m.id)}">삭제</button></div>`:''}</div>`;
 }
 function rateOf(){const P=Object.fromEntries(statsFor(matches).players.map(x=>[x.n,x]));return n=>{const x=P[n];return x?(x.w+1)/(x.gp+2):0.5}}
-function splitBalance(all){const r=rateOf();const [p0,p1,p2,p3]=all;const opts=[[[p0,p1],[p2,p3]],[[p0,p2],[p1,p3]],[[p0,p3],[p1,p2]]].map(([A,B])=>({A,B,d:Math.abs(r(A[0])+r(A[1])-r(B[0])-r(B[1]))}));
-  const best=Math.min(...opts.map(o=>o.d));const pick=opts.filter(o=>o.d-best<1e-9);return pick[Math.floor(Math.random()*pick.length)]}
+function splitBalance(all){const r=rateOf();const g=n=>({A:3,B:2,C:1})[GRADE[n]||'B']||2;const [p0,p1,p2,p3]=all;
+  const opts=[[[p0,p1],[p2,p3]],[[p0,p2],[p1,p3]],[[p0,p3],[p1,p2]]].map(([A,B])=>({A,B,dg:Math.abs(g(A[0])+g(A[1])-g(B[0])-g(B[1])),dr:Math.abs(r(A[0])+r(A[1])-r(B[0])-r(B[1]))}));
+  const bg=Math.min(...opts.map(o=>o.dg));const o1=opts.filter(o=>o.dg===bg);const br=Math.min(...o1.map(o=>o.dr));const pick=o1.filter(o=>o.dr-br<1e-9);return pick[Math.floor(Math.random()*pick.length)]}
 function splitRandom(all,prev){const key=x=>[x[0],x[1]].sort().join('|');const old=prev?[key(prev.A),key(prev.B)].sort().join('/'):'';let p;
   for(let i=0;i<20;i++){p=[...all];for(let j=p.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[p[j],p[k]]=[p[k],p[j]]}if([key(p.slice(0,2)),key(p.slice(2))].sort().join('/')!==old)break}
   return {A:p.slice(0,2),B:p.slice(2)}}
@@ -427,7 +428,7 @@ function teamResult(){
   return `<p class="muted" style="margin:0 0 10px;font-size:15px">${tm.how==='bal'?'⚖️ 실력이 비슷하게 나눴어요':'🎲 랜덤으로 나눴어요'}</p>
   <div class="tmrow"><div class="tmside a"><b>🔵 1팀</b>${tm.A.map(chip).join('')}</div><div class="tmvs">VS</div><div class="tmside b"><b>🟠 2팀</b>${tm.B.map(chip).join('')}</div></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="mini" id="tmBal" style="min-height:50px;font-size:15px;font-weight:800">⚖️ 실력 균형으로</button><button class="mini" id="tmRnd" style="min-height:50px;font-size:15px;font-weight:800">🎲 랜덤으로</button></div>
-  <p class="bhelp"><b>⚖️ 실력 균형</b> 지금까지 승률을 보고 두 팀 실력이 가장 비슷하게 나눠 줘요.<br><b>🎲 랜덤</b> 고른 4명을 아무렇게나 섞어 팀을 나눠요.</p>
+  <p class="bhelp"><b>⚖️ 실력 균형</b> A·B·C 그룹을 먼저 보고, 그다음 승률을 보고 두 팀 실력이 가장 비슷하게 나눠 줘요.<br><b>🎲 랜덤</b> 고른 4명을 아무렇게나 섞어 팀을 나눠요.</p>
   <button class="iskip" id="tmPick" style="display:block;margin:6px auto 0">선수 다시 고르기</button>`;
 }
 function teamSheet(){
