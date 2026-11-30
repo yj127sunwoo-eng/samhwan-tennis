@@ -42,6 +42,7 @@
 - 저장소를 임시 폴더에 복사하고 `config.js`를 `window.TENNIS_CONFIG={firebase:null};`로 바꾼 뒤 `file://`로 연다.
 - 그러면 메모리 저장소(`window.__mock`)로 동작한다. `__mock._seed([...])`로 경기를 넣고 Playwright로 확인한다.
 - 비밀번호 화면을 건너뛰려면 localStorage의 `pwok`에 `PWH`의 앞 16자리를 넣는다.
+- **mock 시험만으로 끝내지 말 것.** mock은 클럽 코드 단계를 건너뛰어서, 2026-11-30에 "카톡→외부 브라우저로 넘어갈 때 ?c가 빠져 클럽 코드 화면이 나오는" 문제를 놓쳤다. 입장·연결·설치 흐름을 바꿨으면 실제 config.js 그대로 `python3 -m http.server`로 띄우고, Playwright를 프록시(`HTTPS_PROXY`, bypass localhost)로 실행해 실제 Firestore에 붙인다. 그리고 새 브라우저 상태에서 갤럭시 크롬·삼성 인터넷·카톡(안드로이드/아이폰)·아이폰 사파리 UserAgent로 "링크 → 3838 → 설치 안내 → 기록 화면"을 끝까지 따라가 본다. 이 시험은 읽기만 하고 쓰지 않는다.
 
 ## 사용자와 일하는 방식
 - 안내는 짧게, 한 번에 한 단계씩 한다. 휴대폰 화면 위치를 추측하지 말고, 모르면 화면 캡처를 부탁한다.
