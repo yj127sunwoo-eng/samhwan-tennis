@@ -527,7 +527,8 @@ V.home=()=>{
   <p class="hsum">${boardAll?'전체 기간':ymLabel(cm)} · 경기 ${list.length}개</p>
   <div class="hcols">${box('y','🏆 보정승률',byRate,r=>pct(r.arate),r=>`승률 ${pct(r.rate)}`)}${box('m','➕ 득실',byDiff,r=>(r.diff>0?'+':'')+r.diff)}</div>
   <p class="hnote">${mg?MINGP+'경기 이상 회원만 순위에 올라요':MINGP+'경기 이상부터 정식 순위'}</p>
-  <div class="hmenu"><button class="hmi" id="allrank"><i>📊</i><span>전체 순위표 보기</span><em>›</em></button><button class="hmi" id="tmOpen"><i>🤝</i><span>게임 전 팀짜기 도우미</span><em>›</em></button></div>
+  <button class="imgbtn" id="allrank">📊 전체 순위표 보기</button>
+  ${teamCard()}
   ${teamSheet()}
   ${most?`<p class="muted" style="margin:10px 2px 0">${boardAll?'전체':'이번 달'} 최다 출전: <b>${esc(most.n)}</b> ${most.gp}경기</p>`:''}
   <div style="display:flex;align-items:baseline;justify-content:space-between"><h2>최근 경기</h2>${matches.length?`<a href="#history" style="color:var(--win);font-weight:700;font-size:15px">${isAdmin?'전체 기록 · 수정 ›':'전체 기록 ›'}</a>`:''}</div><div class="card">${!ready?'<div class="empty">기록을 불러오는 중…</div>':matches.length?matches.slice(0,8).map(m=>matchRow(m,0)).join(''):'<div class="empty">아직 기록된 경기가 없어요.<br>첫 경기를 기록해 보세요.</div>'}</div>`;
