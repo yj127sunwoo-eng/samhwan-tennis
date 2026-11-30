@@ -526,7 +526,7 @@ V.home=()=>{
   const box=(cls,label,arr,f,sub)=>`<div class="hbox ${cls}"><span class="hrib">${label}</span>${arr.length?arr.map((r,i)=>row(r,i,f(r),sub?sub(r):'')).join(''):`<div class="hempty">아직 기록 없음</div>`}</div>`;
   return installCard()+`<div class="htabs"><button data-board="1" aria-pressed="${boardAll}">전체 기간</button><button data-board="0" aria-pressed="${!boardAll}">이번 달</button></div>
   <p class="hsum">${boardAll?'전체 기간':ymLabel(cm)} · 경기 ${list.length}개</p>
-  <div class="hcols">${box('y','🏆 승률 TOP5',byRate,r=>`${pct(r.arate)}<small class="hb">(보정)</small>`)}${box('m','➕ 득실 TOP5',byDiff,r=>(r.diff>0?'+':'')+r.diff)}</div>
+  <div class="hcols">${box('y','🏆 승률<small class="hb">(보정)</small> TOP5',byRate,r=>pct(r.arate))}${box('m','➕ 득실 TOP5',byDiff,r=>(r.diff>0?'+':'')+r.diff)}</div>
   <p class="hnote">${mg?MINGP+'경기 이상 회원만 순위에 올라요':MINGP+'경기 이상부터 정식 순위'}</p>
   <button class="imgbtn" id="allrank">📊 전체 순위표 보기</button>
   ${teamCard()}
