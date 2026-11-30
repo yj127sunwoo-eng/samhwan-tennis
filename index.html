@@ -202,6 +202,9 @@ nav a[aria-current=page]{color:var(--court)}
 .sheetbg{position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:40}
 .sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;display:flex;flex-direction:column;background:var(--bg,#eef2fb);border-radius:22px 22px 0 0;z-index:41;box-shadow:0 -10px 30px rgba(0,0,0,.3);animation:sup .25s ease-out}
 @keyframes sup{from{transform:translateY(40%)}to{transform:none}}
+.sheet.still{animation:none}
+.sheet .tmrow{animation:fadein2 .3s ease-out}@keyframes fadein2{from{opacity:0}to{opacity:1}}
+@keyframes pk{0%{transform:scale(1)}45%{transform:scale(1.14)}100%{transform:scale(1)}}.popk{animation:pk .3s ease-out}
 .shead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 16px 8px}
 .shead b{font-size:20px;word-break:keep-all}
 .sx{flex:none;border:0;background:var(--card,#fff);border-radius:14px;padding:10px 14px;font-size:16px;font-weight:800;min-height:46px}
@@ -434,7 +437,8 @@ function teamSheet(){
   const sec=(k,label,arr)=>arr.length?`<div class="grp g${k}"><b>${label}</b><span>${arr.length}명</span></div><div class="grid">${arr.map(btn).join('')}</div>`:'';
   const body=split?sec('A','A그룹 · 상위',G.A)+sec('B','B그룹 · 중간',G.B)+sec('C','C그룹 · 하위',G.C):sec('B','전체 회원',G.B);
   const title=tm.A?'🤝 팀짜기 도우미':`🤝 오늘 칠 4명을 고르세요 (${tm.sel.length}/4)`;
-  return `<div class="sheetbg" data-tclose="1"></div><div class="sheet" role="dialog" aria-label="게임 전 팀짜기 도우미"><div class="shead"><b>${title}</b><button class="sx" data-tclose="1" aria-label="닫기">✕ 닫기</button></div><div class="sbody">${tm.A?teamResult():body}</div></div>`;
+  const anim=tm.anim;tm.anim=false;
+  return `<div class="sheetbg" data-tclose="1"></div><div class="sheet${anim?'':' still'}" role="dialog" aria-label="게임 전 팀짜기 도우미"><div class="shead"><b>${title}</b><button class="sx" data-tclose="1" aria-label="닫기">✕ 닫기</button></div><div class="sbody">${tm.A?teamResult():body}</div></div>`;
 }
 function instSteps(){
   const li=a=>`<ol class="isteps">${a.map(x=>`<li>${x}</li>`).join('')}</ol>`;
@@ -634,12 +638,14 @@ document.addEventListener('click',async e=>{
   if(ds.sclose){form.sheet=false;render();return}
   if(ds.sc){const k='s'+ds.sc[0];form[k]=Math.max(0,Math.min(9,form[k]+(ds.sc[1]==='+'?1:-1)));render();return}
   if(ds.ms){const[n,k,op]=ds.ms.split('|');const s=form.stats[n]||(form.stats[n]={w:0,e:0,gw:0,ge:0});s[k]=Math.max(0,Math.min(99,s[k]+(op==='+'?1:-1)));form.open=true;render();return}
-  if(t.id==='tmOpen'){tm.open=true;render();return}
+  if(t.id==='tmOpen'){tm.open=true;tm.anim=true;render();return}
   if(t.id==='tmPick'){tm.open=true;tm.sel=tm.A?[...tm.A,...tm.B]:tm.sel;tm.A=null;tm.B=null;render();return}
   if(ds.tclose){tm.open=false;render();return}
   if(ds.tpick!==undefined){const n=ds.tpick,i=tm.sel.indexOf(n);if(i>=0)tm.sel.splice(i,1);else if(tm.sel.length<4)tm.sel.push(n);else{toast('4명까지 고를 수 있어요. 뺄 선수를 먼저 누르세요');return}
     if(tm.sel.length===4){const o=splitBalance(tm.sel);tm.A=o.A;tm.B=o.B;tm.how='bal';render();toast('실력이 비슷하게 팀을 나눴어요');return}
-    const sb=document.querySelector('.sheet .sbody'),top=sb?sb.scrollTop:0;render();const nb=document.querySelector('.sheet .sbody');if(nb)nb.scrollTop=top;return}
+    const on=tm.sel.includes(n);t.classList.toggle('a',on);t.setAttribute('aria-pressed',on);const bd=t.querySelector('.badge');if(on&&!bd)t.insertAdjacentHTML('afterbegin','<span class="badge">✓</span>');if(!on&&bd)bd.remove();
+    const hb=document.querySelector('.sheet .shead b');if(hb)hb.textContent=`🤝 오늘 칠 4명을 고르세요 (${tm.sel.length}/4)`;
+    t.classList.remove('popk');void t.offsetWidth;t.classList.add('popk');return}
   if(t.id==='tmBal'&&tm.A){const o=splitBalance([...tm.A,...tm.B]);tm.A=o.A;tm.B=o.B;tm.how='bal';render();toast('실력이 비슷하게 나눴어요');return}
   if(t.id==='tmRnd'&&tm.A){const o=splitRandom([...tm.A,...tm.B],{A:tm.A,B:tm.B});tm.A=o.A;tm.B=o.B;tm.how='rnd';render();toast('랜덤으로 다시 나눴어요');return}
   if(t.id==='tmGo'&&tm.A){tm.open=false;form=newForm();form.a=[...tm.A];form.b=[...tm.B];form.act=null;location.hash='record';return}
