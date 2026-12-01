@@ -90,7 +90,7 @@ h3{font-size:16px;margin:18px 0 8px}
 .match:first-child{border-top:0}
 .team{display:flex;flex-direction:column;gap:4px;font-size:14px}
 .team.r{align-items:flex-end;text-align:right}
-.team .p{display:flex;align-items:center;gap:6px;min-width:0}.team .p span{white-space:nowrap;letter-spacing:-.3px}
+.team .p{display:flex;align-items:center;gap:6px;min-width:0}.team .p span{white-space:nowrap;letter-spacing:-.3px;overflow:hidden;min-width:0;display:block}
 @media(max-width:380px){.team{font-size:14px!important}.team .p{gap:4px}.av.sm{width:28px!important;height:28px!important}.hrib{font-size:14px;padding:5px 10px}}
 .team.r .p{flex-direction:row-reverse}
 .team.w{font-weight:700}
@@ -201,12 +201,12 @@ nav a[aria-current=page]{color:var(--court)}
 .hcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:24px}
 .hbox{position:relative;background:var(--card);border-radius:20px;border:3px solid #f2c94c;padding:24px 8px 6px;box-shadow:0 4px 12px rgba(0,0,0,.05);min-width:0}
 .hbox.m{border-color:#57d1b0}
-.hrib{position:absolute;left:50%;top:-17px;transform:translateX(-50%);background:var(--card);border-radius:14px;padding:5px 14px;font-weight:900;font-size:16px;box-shadow:0 3px 8px rgba(0,0,0,.1);white-space:nowrap;color:#c08a00}
+.hrib{position:absolute;left:50%;top:-17px;transform:translateX(-50%);max-width:96%;overflow:hidden;background:var(--card);border-radius:14px;padding:5px 14px;font-weight:900;font-size:16px;box-shadow:0 3px 8px rgba(0,0,0,.1);white-space:nowrap;color:#c08a00}
 .hbox.m .hrib{color:#0f8a6c}
 .hrow{display:flex;align-items:center;gap:7px;padding:8px 2px;border-top:1px dashed var(--line);cursor:pointer}.hrow:first-of-type{border-top:0}
 .hk{flex:none;width:20px;text-align:center;font-weight:900;font-size:17px;color:var(--sub)}.hrow:nth-of-type(-n+3) .hk{color:var(--court)}
 .hrow .av{flex:none;width:38px;height:38px}
-.ht{min-width:0;flex:1}.hn{font-size:17px;font-weight:900;white-space:nowrap;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis}
+.ht{min-width:0;flex:1}.hn{font-size:17px;font-weight:900;white-space:nowrap;letter-spacing:-.3px;overflow:hidden}
 .hv{font-size:19px;font-weight:900;color:#c08a00;line-height:1.15;white-space:nowrap}.hbox.m .hv{color:#0f8a6c}
 .hb{font-size:12px;font-weight:700;color:var(--sub);margin-left:3px;font-family:'Noto Sans KR',sans-serif}
 .hs{font-size:13px;color:var(--sub);font-weight:700;white-space:nowrap}
@@ -381,7 +381,7 @@ function makeMock(){ // 파일로 열었을 때만 쓰는 미리보기용 저장
   return{collection:()=>({onSnapshot(o,f){if(typeof o==='function')f=o;subs.push(f);setTimeout(emit,50);return()=>{}},doc:id=>({id:id||Math.random().toString(36).slice(2),async set(v){store.set(this.id,v);emit()},async delete(){store.delete(this.id);emit()}})}),_seed(arr){arr.forEach((v,i)=>store.set('s'+i,v));emit()}};
 }
 let col=()=>db.collection('matches');
-const CFG=window.TENNIS_CONFIG||{};
+const CFG=window.TENNIS_CONFIG||{};const APPV='69';
 let isAdmin=false;try{isAdmin=localStorage.getItem('adm')==='d9f8fbec4dfb8708'}catch(e){}
 const PWH='e153cedda0fde545c6a536ab1c48e51fef7803efab0e1ac75e07af2af50e4c37';let pwOk=false;try{pwOk=localStorage.getItem('pwok')===PWH.slice(0,16)}catch(e){}
 const ADMH='d9f8fbec4dfb8708a3c72047f93b970d5bd9046091fc02603eeb5aeb3e66a46b';
@@ -623,13 +623,19 @@ V.players=()=>{
   <div class="grid">${MEMBERS.map(([n])=>{const p=st[n];return `<button class="pick" data-pl="${esc(n)}">${av(n)}<span>${esc(n)}${gtag(n)}</span><span class="muted num" style="font-size:13px">${p?`${p.w}승 ${p.d?p.d+'무 ':''}${p.l}패`:'–'}</span></button>`}).join('')}</div>
   ${isAdmin?`<div class="card" style="margin-top:28px"><h3 style="margin-top:0">그룹 정하기 <span class="muted" style="font-size:14px">관리자만 보여요</span></h3><p class="muted" style="margin:0 0 8px">직접 정한 그룹이 자동 그룹보다 우선해요. 비워 두면 승률로 자동.</p>${MEMBERS.map(([n])=>`<div class="grow">${av(n,'sm')}<span class="gn">${esc(n)}</span>${['A','B','C'].map(g=>`<button class="gbtn2 g${g}" data-grade="${esc(n)}|${g}" aria-pressed="${MANUAL[n]===g}">${g}</button>`).join('')}<button class="gbtn2" data-grade="${esc(n)}|" aria-pressed="${!MANUAL[n]}">자동</button></div>`).join('')}</div>`:''}
   <div class="card" style="margin-top:28px"><h3 style="margin-top:0">관리자</h3>${isAdmin?`<p class="muted" style="margin:0 0 10px">이 휴대폰은 관리자예요. 경기 수정·삭제를 할 수 있어요.</p><p style="margin:4px 0 6px;font-weight:800">단톡방용 순위표 이미지</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px"><button class="mini" data-mkimg="month" style="min-height:52px;font-size:15px;font-weight:800">📷 이번 달</button><button class="mini" data-mkimg="all" style="min-height:52px;font-size:15px;font-weight:800">📷 전체 기간</button></div><button class="cta" id="backup" style="margin:4px 0 6px">📥 기록 백업 파일 만들기</button><p class="muted" style="margin:0 0 14px;font-size:14px">모든 경기 기록을 엑셀에서 열 수 있는 파일로 만들어요. 한 달에 한 번 카톡 "나와의 채팅"에 보내 두세요.</p><button class="mini" id="admOut">관리자 해제</button>`:`<p class="muted" style="margin:0 0 10px">경기 수정·삭제는 관리자만 할 수 있어요.</p><div style="display:flex;gap:8px"><input type="password" id="admCode" placeholder="관리자 코드" autocapitalize="none" autocomplete="off"><button class="mini" id="admIn" style="min-height:46px;white-space:nowrap">확인</button></div><div class="err" id="admErr"></div>`}</div>
+  <p class="muted" style="text-align:center;font-size:12px;margin:14px 0 0">앱 버전 ${APPV}</p>
   ${CFG.firebase?`<div style="text-align:center;margin:20px 0 8px"><button class="mini" id="logout" data-armed="0" style="color:var(--sub)">클럽 코드 다시 입력</button></div>`:''}`;
 };
 
+// 글씨가 칸보다 크면(휴대폰 글씨·화면 확대 설정) 그 칸 글씨만 줄여서 한 줄에 맞춤
+function fitText(root){(root||document).querySelectorAll('.hn,.hrib,.team .p span,.tmp .tmn,.hv').forEach(el=>{el.style.fontSize='';let fs=parseFloat(getComputedStyle(el).fontSize),n=0;
+  const over=()=>el.scrollWidth>el.clientWidth+1||(el.parentElement&&el.parentElement.scrollWidth>el.parentElement.clientWidth+1&&el.classList.contains('hrib'));
+  while(over()&&n<12&&fs>9){fs*=0.92;el.style.fontSize=fs+'px';n++}})}
+window.addEventListener('resize',()=>fitText());
 function render(){
   if(!club&&CFG.firebase&&location.protocol!=='file:')return gate();
   const v=V[view]?view:'home';
-  $('#view').innerHTML=V[v]();
+  $('#view').innerHTML=V[v]();fitText();
   document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.v===(v==='history'||v==='stats'?'home':v))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
 }
 function route(){const h=location.hash.slice(1);view=['record','stats','players','history'].includes(h)?h:'home';if(view!=='players')playerSel=null;render();window.scrollTo(0,0)}
