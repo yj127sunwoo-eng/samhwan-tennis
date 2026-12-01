@@ -31,6 +31,7 @@
 :root{color-scheme:light dark;--bg:#eef3fb;--card:#ffffff;--ink:#0f1d3a;--sub:#5a6888;--line:#dbe3f1;--court:#1d4fa3;--deep:#0f2d5c;--ball:#d4e83a;--win:#1d4fa3;--lose:#b23a48;--sel:#f3f7ff}
 @media (prefers-color-scheme:dark){:root{--bg:#0b1630;--card:#13234a;--ink:#eaf0ff;--sub:#9fb0d6;--line:#243a6e;--win:#8fb4ff;--lose:#ff8f9c;--sel:#1a2d5c}}
 *{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -89,7 +90,8 @@ h3{font-size:16px;margin:18px 0 8px}
 .match:first-child{border-top:0}
 .team{display:flex;flex-direction:column;gap:4px;font-size:14px}
 .team.r{align-items:flex-end;text-align:right}
-.team .p{display:flex;align-items:center;gap:6px}
+.team .p{display:flex;align-items:center;gap:6px;min-width:0}.team .p span{white-space:nowrap;letter-spacing:-.3px}
+@media(max-width:380px){.team{font-size:14px!important}.team .p{gap:4px}.av.sm{width:28px!important;height:28px!important}.hrib{font-size:14px;padding:5px 10px}}
 .team.r .p{flex-direction:row-reverse}
 .team.w{font-weight:700}
 .score{font-size:30px;text-align:center;line-height:1;white-space:nowrap}
