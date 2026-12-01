@@ -389,7 +389,7 @@ function makeMock(){ // 파일로 열었을 때만 쓰는 미리보기용 저장
   return{collection:()=>({onSnapshot(o,f){if(typeof o==='function')f=o;subs.push(f);setTimeout(emit,50);return()=>{}},doc:id=>({id:id||Math.random().toString(36).slice(2),async set(v){store.set(this.id,v);emit()},async delete(){store.delete(this.id);emit()}})}),_seed(arr){arr.forEach((v,i)=>store.set('s'+i,v));emit()}};
 }
 let col=()=>db.collection('matches');
-const CFG=window.TENNIS_CONFIG||{};const APPV='71';
+const CFG=window.TENNIS_CONFIG||{};const APPV='72';
 let isAdmin=false;try{isAdmin=localStorage.getItem('adm')==='d9f8fbec4dfb8708'}catch(e){}
 const PWH='e153cedda0fde545c6a536ab1c48e51fef7803efab0e1ac75e07af2af50e4c37';let pwOk=false;try{pwOk=localStorage.getItem('pwok')===PWH.slice(0,16)}catch(e){}
 const ADMH='d9f8fbec4dfb8708a3c72047f93b970d5bd9046091fc02603eeb5aeb3e66a46b';
@@ -695,6 +695,7 @@ async function makeRankImage(){
 function syncForm(){if(!form)return;const d=$('#fd'),n=$('#fn'),det=$('#det');if(d)form.date=d.value;if(n)form.note=n.value;if(det)form.open=det.open}
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button,a,[data-pl]');if(!t)return;
+  if(t.matches('nav a')&&t.dataset.v===view){e.preventDefault();if(view==='players'){playerSel=null;pTab='act'}render();window.scrollTo(0,0);return}
   const ds=t.dataset;
   if(t.id==='enter'){const c=$('#code').value.replace(/\s/g,'').toLowerCase();if(!/^[A-Za-z0-9_-]{4,30}$/.test(c)){$('#cerr').textContent='영문·숫자 4자 이상으로 입력해 주세요.';return}club=c;try{localStorage.setItem('clubCode',c)}catch(e){}setStatus('연결 중…');connect();return}
   if(t.id==='pwIn'){checkPw();return}
