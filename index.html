@@ -173,6 +173,15 @@ td.nm div{display:flex;align-items:center;gap:8px}
 .pair:first-child{border-top:0}
 .pair .n{flex:1;font-size:14px}
 .prof{display:flex;align-items:center;gap:16px}
+.pcard{margin-top:12px;background:var(--card);border-radius:22px;overflow:hidden;box-shadow:0 4px 14px rgba(15,42,92,.1)}
+.pimg{position:relative;aspect-ratio:1/1;background:#dfe6f0}.pimg img{width:100%;height:100%;object-fit:cover;display:block}
+.pnone{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:120px;font-weight:900;color:#9fb4dc}
+.pname{position:absolute;left:0;right:0;bottom:0;padding:40px 18px 14px;background:linear-gradient(transparent,rgba(8,20,48,.85));display:flex;align-items:center;gap:10px}
+.pname b{color:#fff;font-size:34px;font-weight:900;text-shadow:0 2px 6px rgba(0,0,0,.4)}.pname .gt{font-size:18px;padding:2px 9px}
+.pstat{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:14px 8px 12px;text-align:center}
+.pstat b{display:block;font-size:22px;font-weight:900;white-space:nowrap}.pstat span{font-size:13px;color:var(--sub);font-weight:700}
+.pstat .hl b{color:var(--win)}
+.phalf{margin:0 14px 12px;font-size:13px;color:var(--sub);text-align:center}
 .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
 .chip{background:var(--bg);border-radius:12px;padding:8px;text-align:center}
 .chip b{display:block;font-size:26px;line-height:1.1}
@@ -380,7 +389,7 @@ function makeMock(){ // 파일로 열었을 때만 쓰는 미리보기용 저장
   return{collection:()=>({onSnapshot(o,f){if(typeof o==='function')f=o;subs.push(f);setTimeout(emit,50);return()=>{}},doc:id=>({id:id||Math.random().toString(36).slice(2),async set(v){store.set(this.id,v);emit()},async delete(){store.delete(this.id);emit()}})}),_seed(arr){arr.forEach((v,i)=>store.set('s'+i,v));emit()}};
 }
 let col=()=>db.collection('matches');
-const CFG=window.TENNIS_CONFIG||{};const APPV='70';
+const CFG=window.TENNIS_CONFIG||{};const APPV='71';
 let isAdmin=false;try{isAdmin=localStorage.getItem('adm')==='d9f8fbec4dfb8708'}catch(e){}
 const PWH='e153cedda0fde545c6a536ab1c48e51fef7803efab0e1ac75e07af2af50e4c37';let pwOk=false;try{pwOk=localStorage.getItem('pwok')===PWH.slice(0,16)}catch(e){}
 const ADMH='d9f8fbec4dfb8708a3c72047f93b970d5bd9046091fc02603eeb5aeb3e66a46b';
@@ -599,7 +608,9 @@ V.players=()=>{
   if(playerSel){
     const n=playerSel,mine=matches.filter(m=>m.a.includes(n)||m.b.includes(n));const{players,pairs}=statsFor(mine);const p=players.find(x=>x.n===n)||{gp:0,w:0,l:0,d:0,rate:0,arate:0,half:0,diff:0};
     const head=`<button class="mini" data-back style="margin-top:6px">‹ 회원 목록</button>
-    <div class="card" style="margin-top:12px"><div class="prof">${av(n,'lg')}<div><h2 style="margin:0">${esc(n)}</h2><div class="muted">통산 ${p.gp}경기 · ${p.w}승 ${p.d?p.d+'무 ':''}${p.l}패 · 승률 ${pct(p.rate)}<br>보정 승률 <b style="color:var(--win)">${pct(p.arate||0)}</b>${p.half?` <span style="font-size:13px">(윗조 파트너와 이긴 ${p.half}경기는 0.5승)</span>`:''}${GRADE[n]?` · <b>${GRADE[n]}조</b>`:''}</div></div></div></div>
+    <div class="pcard"><div class="pimg">${PHOTO[n]?`<img src="${PHOTO[n].replace('p/','pf/')}" alt="">`:`<div class="pnone">${esc(String(n).slice(0,1))}</div>`}<div class="pname"><b>${esc(n)}</b>${GRADE[n]?`<span class="gt g${GRADE[n]}">${GRADE[n]}</span>`:''}</div></div>
+    <div class="pstat"><div><b class="num">${p.gp}</b><span>경기</span></div><div><b class="num">${p.w}-${p.d}-${p.l}</b><span>승-무-패</span></div><div><b class="num">${pct(p.rate)}</b><span>승률</span></div><div class="hl"><b class="num">${pct(p.arate||0)}</b><span>보정 승률</span></div></div>
+    ${p.half?`<p class="phalf">윗그룹 파트너와 이긴 ${p.half}경기는 0.5승으로 계산했어요</p>`:''}</div>
     <div class="ptabs"><button data-ptab="act" aria-pressed="${pTab==='act'}">활동</button><button data-ptab="stat" aria-pressed="${pTab==='stat'}">통계</button></div>`;
     if(pTab==='act'){
       const g={};for(const m of mine)(g[m.date]=g[m.date]||[]).push(m);
