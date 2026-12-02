@@ -92,7 +92,7 @@ h3{font-size:16px;margin:18px 0 8px}
 #done{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.6);background:#fff;border-radius:28px;padding:26px 40px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);opacity:0;pointer-events:none;z-index:99;transition:all .25s}
 #done.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#done div{font-size:64px;line-height:1}#done b{display:block;font-size:26px;margin-top:8px;color:#0f8a6c}
 .byline{display:flex;align-items:center;gap:8px;margin:12px 2px 0;font-size:16px;color:var(--sub)}.byline b{color:var(--ink)}.byline .mini{margin-left:auto;min-height:38px}
-.score .mby{display:block;font:500 12px "Noto Sans KR";font-style:normal;color:var(--sub);margin-top:3px;white-space:nowrap;letter-spacing:-.3px}
+.score .mby{display:block;font:500 11px "Noto Sans KR";font-style:normal;color:var(--sub);margin-top:3px;white-space:nowrap;letter-spacing:-.3px}.mby svg{width:1em;height:1em;vertical-align:-.12em;margin-right:2px}
 .mbyA{margin-right:auto;align-self:center;font-size:14px;color:var(--sub)}.mbyA b{color:var(--ink)}
 .match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:12px 4px;border-top:1px solid var(--line)}
 .match:first-child{border-top:0}
@@ -337,7 +337,7 @@ body{font-size:18px}
 .muted{font-size:15px}
 h2{font-size:25px}h3{font-size:19px}
 .team{font-size:16px;gap:6px}.av.sm{width:34px;height:34px;font-size:14px}
-.score{font-size:34px}.score small,.score .mby{font-size:14px}
+.score{font-size:34px}.score small{font-size:14px}.score .mby{font-size:12.5px}
 table{font-size:16px}th{font-size:14px}td{padding:11px 4px}
 nav a{font-size:14px}nav a svg{width:28px;height:28px}
 .pick{font-size:15px}.pick img,.pick .av{width:62px;height:62px}
@@ -488,7 +488,7 @@ const V={};
 function matchRow(m,actions){
   const wa=m.sa>m.sb,wb=m.sb>m.sa;
   const team=(t,w,r)=>`<div class="team ${r?'r':''} ${w?'w':''}">${t.map(n=>`<div class="p">${av(n,'sm')}<span>${esc(n)}</span></div>`).join('')}</div>`;
-  return `<div class="match">${team(m.a,wa)}<div class="score num"><span class="${wa?'wn':''}">${m.sa}</span> : <span class="${wb?'wn':''}">${m.sb}</span><small>${esc(m.date.slice(5).replace('-','.'))}</small>${m.by&&!(actions&&isAdmin)?`<i class="mby">✍${esc(m.by)}</i>`:''}</div>${team(m.b,wb,1)}${actions&&canWrite&&isAdmin?`<div class="mact"><span class="mbyA">✍️ 기록: <b>${m.by?esc(m.by):'모름'}</b>${m.editedBy?` · 수정: ${esc(m.editedBy)}`:''}</span><button class="mini" data-edit="${esc(m.id)}">수정</button><button class="mini danger" data-del="${esc(m.id)}">삭제</button></div>`:''}</div>`;
+  return `<div class="match">${team(m.a,wa)}<div class="score num"><span class="${wa?'wn':''}">${m.sa}</span> : <span class="${wb?'wn':''}">${m.sb}</span><small>${esc(m.date.slice(5).replace('-','.'))}</small>${m.by&&!(actions&&isAdmin)?`<i class="mby"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.2 2.3l2.5 2.5-7.6 7.6-3.3.8.8-3.3z" fill="#f2b632" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M9.6 3.9l2.5 2.5" stroke="currentColor" stroke-width="1.1"/><path d="M3.6 11.6l.8.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>${esc(m.by)}</i>`:''}</div>${team(m.b,wb,1)}${actions&&canWrite&&isAdmin?`<div class="mact"><span class="mbyA">✍️ 기록: <b>${m.by?esc(m.by):'모름'}</b>${m.editedBy?` · 수정: ${esc(m.editedBy)}`:''}</span><button class="mini" data-edit="${esc(m.id)}">수정</button><button class="mini danger" data-del="${esc(m.id)}">삭제</button></div>`:''}</div>`;
 }
 function rateOf(){const P=Object.fromEntries(statsFor(matches).players.map(x=>[x.n,x]));return n=>{const x=P[n];return x?(x.w+1)/(x.gp+2):0.5}}
 function splitBalance(all){const r=rateOf();const g=n=>({A:3,B:2,C:1})[GRADE[n]||'B']||2;const [p0,p1,p2,p3]=all;
