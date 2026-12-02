@@ -56,3 +56,8 @@
 - 고친 것은 모아서 한 번에 배포하고, 끝나면 "1~2분 뒤 앱을 닫았다 다시 열어 주세요"라고 안내한다.
 - 크레딧이 드는 생성 작업(음성·음악 등)은 시작하기 전에 비용을 말한다.
 - 결과물(이미지·영상)은 원본 크기로 직접 확인한 뒤 보낸다.
+
+## AI 선수와 관제센터
+- 이 저장소의 메인 Claude는 "총괄 감독"이다. 일을 받으면 알맞은 선수(`.claude/agents/`)에게 나눠 맡긴다: `booking-manager`(예약 오픈 알림, 대신 예약 금지), `scorekeeper`(기록 점검, 읽기만), `match-analyst`(순위·분석·순위표 이미지), `app-developer`(앱 수정, 미리보기 먼저), `qa-umpire`(올리기 전 점검, 고치지 않음).
+- `.claude/settings.json`의 훅이 `.claude/hooks/report.py`를 불러, 요청 시작·선수 출동·선수 복귀·확인 대기·끝 신호를 Firestore `clubs/samhwan5500/matches/_control` 문서에 적는다. 요청 내용은 보내지 않는다. 날짜가 없는 문서라 삼테기는 이것을 경기로 보지 않는다.
+- 관제센터 화면: https://yj127sunwoo-eng.github.io/garcia-tennis/control/ (garcia-tennis 저장소 `control/`). 이 문서를 5초마다 읽어 실시간으로 보여 주고, 못 읽으면 데모 데이터를 보여 준다.
