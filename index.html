@@ -85,6 +85,8 @@ h3{font-size:16px;margin:18px 0 8px}
 .av.sm{width:28px;height:28px;font-size:12px}
 .av.lg{width:88px;height:88px;font-size:30px}
 /* 경기 카드 */
+.byline{display:flex;align-items:center;gap:8px;margin:12px 2px 0;font-size:16px;color:var(--sub)}.byline b{color:var(--ink)}.byline .mini{margin-left:auto;min-height:38px}
+.mby{grid-column:1/-1;text-align:right;font-size:13px;color:var(--sub);margin-top:-4px}
 .match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:12px 4px;border-top:1px solid var(--line)}
 .match:first-child{border-top:0}
 .team{display:flex;flex-direction:column;gap:4px;font-size:14px}
@@ -398,7 +400,7 @@ function clean(id,d){ // 공유 데이터는 신뢰하지 않음: 형태 검사
   const RENAME={'박병환':'박평환','송미정':'송미희'};const arr=x=>Array.isArray(x)?x.slice(0,2).map(v=>{v=String(v).slice(0,20);return RENAME[v]||v}):[];
   const n=x=>Math.max(0,Math.min(99,parseInt(x)||0));
   const st={};if(d.stats&&typeof d.stats==='object')for(const[k,v]of Object.entries(d.stats)){if(v&&typeof v==='object')st[String(k).slice(0,20)]={w:n(v.w),e:n(v.e),gw:n(v.gw),ge:n(v.ge)}}
-  return{id,date:/^\d{4}-\d{2}-\d{2}$/.test(d.date)?d.date:'',a:arr(d.a),b:arr(d.b),sa:n(d.sa),sb:n(d.sb),note:String(d.note||'').slice(0,200),stats:st,at:String(d.at||'')}
+  return{id,date:/^\d{4}-\d{2}-\d{2}$/.test(d.date)?d.date:'',a:arr(d.a),b:arr(d.b),sa:n(d.sa),sb:n(d.sb),note:String(d.note||'').slice(0,200),stats:st,at:String(d.at||''),by:String(d.by||'').slice(0,20)}
 }
 function makeMock(){ // 파일로 열었을 때만 쓰는 미리보기용 저장소
   const store=new Map();const subs=[];
@@ -475,13 +477,13 @@ function statsFor(list){
 }
 
 /* ---------- 화면 ---------- */
-let pTab='act';let playAll=false;let boardAll=true;try{boardAll=localStorage.getItem('boardMode')!=='month'}catch(e){}
+let pTab='act';let me='';try{me=localStorage.getItem('me')||''}catch(e){}let meOpen=false,meThenSave=false;let playAll=false;let boardAll=true;try{boardAll=localStorage.getItem('boardMode')!=='month'}catch(e){}
 let view='home',form=null,statMonth=ym(today()),statAll=false,sortKey='arate',playerSel=null;
 const V={};
 function matchRow(m,actions){
   const wa=m.sa>m.sb,wb=m.sb>m.sa;
   const team=(t,w,r)=>`<div class="team ${r?'r':''} ${w?'w':''}">${t.map(n=>`<div class="p">${av(n,'sm')}<span>${esc(n)}</span></div>`).join('')}</div>`;
-  return `<div class="match">${team(m.a,wa)}<div class="score num"><span class="${wa?'wn':''}">${m.sa}</span> : <span class="${wb?'wn':''}">${m.sb}</span><small>${esc(m.date.slice(5).replace('-','.'))}</small></div>${team(m.b,wb,1)}${actions&&canWrite&&isAdmin?`<div class="mact"><button class="mini" data-edit="${esc(m.id)}">수정</button><button class="mini danger" data-del="${esc(m.id)}">삭제</button></div>`:''}</div>`;
+  return `<div class="match">${team(m.a,wa)}<div class="score num"><span class="${wa?'wn':''}">${m.sa}</span> : <span class="${wb?'wn':''}">${m.sb}</span><small>${esc(m.date.slice(5).replace('-','.'))}</small></div>${team(m.b,wb,1)}${m.by?`<div class="mby">✍️ ${esc(m.by)} 기록</div>`:''}${actions&&canWrite&&isAdmin?`<div class="mact"><button class="mini" data-edit="${esc(m.id)}">수정</button><button class="mini danger" data-del="${esc(m.id)}">삭제</button></div>`:''}</div>`;
 }
 function rateOf(){const P=Object.fromEntries(statsFor(matches).players.map(x=>[x.n,x]));return n=>{const x=P[n];return x?(x.w+1)/(x.gp+2):0.5}}
 function splitBalance(all){const r=rateOf();const g=n=>({A:3,B:2,C:1})[GRADE[n]||'B']||2;const [p0,p1,p2,p3]=all;
@@ -567,7 +569,9 @@ V.history=()=>{
   return `<h2>전체 경기 기록 <span class="muted">${matches.length}경기</span></h2>
   ${matches.length?Object.entries(groups).map(([k,l])=>`<h3>${ymLabel(k)} <span class="muted">${l.length}경기</span></h3><div class="card">${l.map(m=>matchRow(m,1)).join('')}</div>`).join(''):'<div class="card"><div class="empty">아직 기록된 경기가 없어요.</div></div>'}`;
 };
-function newForm(m){return m?{id:m.id,date:m.date,a:[m.a[0]||'',m.a[1]||''],b:[m.b[0]||'',m.b[1]||''],act:null,sa:m.sa,sb:m.sb,note:m.note,stats:JSON.parse(JSON.stringify(m.stats)),open:Object.keys(m.stats).length>0,at:m.at}:{id:null,date:today(),a:['',''],b:['',''],act:'a0',sa:0,sb:0,note:'',stats:{},open:false}}
+function meSheet(){if(!meOpen)return '';const btn=n=>`<button class="pick ${n===me?'a':''}" data-me="${esc(n)}">${av(n)}<span>${esc(n)}</span></button>`;
+  return `<div class="sheetbg" data-meclose="1"></div><div class="sheet" role="dialog" aria-label="기록하는 사람"><div class="shead"><b>✍️ 기록하는 분은 누구세요?</b><button class="sx" data-meclose="1">✕ 닫기</button></div><div class="sbody"><p class="muted" style="margin:0 0 10px;font-size:15px">처음 한 번만 고르면 이 휴대폰이 기억해요.</p><div class="grid">${MEMBERS.map(m=>btn(m[0])).join('')}</div></div></div>`}
+function newForm(m){return m?{id:m.id,date:m.date,a:[m.a[0]||'',m.a[1]||''],b:[m.b[0]||'',m.b[1]||''],act:null,sa:m.sa,sb:m.sb,note:m.note,stats:JSON.parse(JSON.stringify(m.stats)),open:Object.keys(m.stats).length>0,at:m.at,by:m.by}:{id:null,date:today(),a:['',''],b:['',''],act:'a0',sa:0,sb:0,note:'',stats:{},open:false}}
 V.record=()=>{
   if(!form)form=newForm();
   const f=form,sel=n=>f.a.includes(n)?'a':f.b.includes(n)?'b':'';
@@ -582,12 +586,13 @@ V.record=()=>{
   <div style="display:flex;gap:8px;margin-top:10px"><input type="text" id="guest" placeholder="게스트 이름 추가" maxlength="10"><button class="mini" id="addG" style="min-height:46px;white-space:nowrap">추가</button></div>`;
   const mini=t=>`<div class="mside ${t}"><b>${t==='a'?'🔵 1팀':'🟠 2팀'}</b>${[0,1].map(i=>`<span class="${f.act===t+i?'on':''}">${esc(f[t][i]||'빈 칸')}</span>`).join('')}</div>`;
   const sheet=f.sheet?`<div class="sheetbg" data-sclose="1"></div><div class="sheet" role="dialog" aria-label="선수 고르기"><div class="shead"><b>${f.act?`${f.act[0]==='a'?'🔵 1팀':'🟠 2팀'} ${+f.act[1]+1}번 선수를 고르세요`:'선수를 고르세요'}</b><button class="sx" data-sclose="1" aria-label="닫기">✕ 닫기</button></div><div class="smini">${mini('a')}${mini('b')}</div><div class="sbody">${pickBlock}</div></div>`:'';
-  return sheet+`<h2>${f.id?'경기 수정':'경기 기록'}</h2>
+  return sheet+meSheet()+`<h2>${f.id?'경기 수정':'경기 기록'}</h2>
   <label class="f" for="fd">날짜</label><input type="date" id="fd" value="${esc(f.date)}">
   <label class="f">선수와 스코어 <span class="muted">· 빈 칸을 누르면 선수 명단이 떠요</span></label>
   <div class="slots"><div class="side ${f.act&&f.act[0]==='a'?'on':''}"><span class="tag">🔵 1팀</span>${slot('a',0)}${slot('a',1)}${stp('a')}</div>
   <div class="side bt ${f.act&&f.act[0]==='b'?'on':''}"><span class="tag">🟠 2팀</span>${slot('b',0)}${slot('b',1)}${stp('b')}</div></div>
   <div class="err" id="ferr"></div>
+  <div class="byline">✍️ 기록하는 사람: <b>${me?esc(me):'아직 안 정함'}</b><button class="mini" id="pickMe">${me?'바꾸기':'정하기'}</button></div>
   <button class="cta" id="save" ${canWrite?'':'disabled'}>${f.id?'수정 저장':'경기결과 저장'}</button>
   ${f.id?'<button class="mini" id="cancel" style="width:100%;margin-top:8px;min-height:46px">수정 취소</button>':''}
   ${f.sheet?'':pickBlock}
@@ -762,7 +767,11 @@ document.addEventListener('click',async e=>{
     const known=all.filter(n=>P[n]).length;toast(known<4?'기록이 적은 선수가 있어 비슷하게 나눴어요':`팀 평균 승률 1팀 ${Math.round((r(o.A[0])+r(o.A[1]))*50)}% · 2팀 ${Math.round((r(o.B[0])+r(o.B[1]))*50)}%`);return}
   if(t.id==='addG'){const g=$('#guest').value.trim().slice(0,10);if(!g)return;place(g,true);$('#guest')&&($('#guest').value='');return}
   if(t.id==='cancel'){form=newForm();location.hash='';return}
+  if(t.id==='pickMe'){meOpen=true;meThenSave=false;render();return}
+  if(ds.meclose){meOpen=false;meThenSave=false;render();return}
+  if(ds.me!==undefined){me=ds.me;try{localStorage.setItem('me',me)}catch(e){}meOpen=false;const go=meThenSave;meThenSave=false;render();toast(`기록하는 사람: ${me}`);if(go){const sb=$('#save');if(sb)sb.click()}return}
   if(t.id==='save'){
+    if(!me){meOpen=true;meThenSave=true;render();return}
     const f=form,err=$('#ferr');
     if(f.a.some(x=>!x)||f.b.some(x=>!x)){err.textContent='1팀과 2팀에 2명씩 골라 주세요.';return}
     if(!f.date){err.textContent='날짜를 입력해 주세요.';return}
@@ -771,7 +780,7 @@ document.addEventListener('click',async e=>{
       if(dup){modalMode='dup';$('#mt').textContent='이미 저장된 경기 같아요';$('#mm').innerHTML=`방금(15분 안에) 같은 4명, 같은 점수 경기가 저장됐어요.<br><b>${esc(dup.a.join('·'))} ${dup.sa}:${dup.sb} ${esc(dup.b.join('·'))}</b><br>다른 경기가 맞으면 "그래도 저장"을 누르세요.`;$('#mYes').textContent='그래도 저장';$('#modal').classList.add('on');$('#mNo').focus();return}}
     skipDup=false;
     const stats={};
-    const body={date:f.date,a:f.a,b:f.b,sa:f.sa,sb:f.sb,note:f.note.slice(0,200),stats,at:f.at||new Date().toISOString(),updated:new Date().toISOString()};
+    const body={date:f.date,a:f.a,b:f.b,sa:f.sa,sb:f.sb,note:f.note.slice(0,200),stats,at:f.at||new Date().toISOString(),updated:new Date().toISOString(),by:(f.id&&f.by)?f.by:me};if(f.id&&me&&me!==f.by)body.editedBy=me;
     t.disabled=true;t.textContent='저장 중…';
     try{const ref=f.id?col().doc(f.id):col().doc();const pr=ref.set(body);await Promise.race([pr,new Promise(r=>setTimeout(r,1500))]);toast(f.id?'수정했어요':'경기를 저장했어요');form=newForm();location.hash=''}
     catch(x){t.disabled=false;t.textContent='다시 저장';
@@ -793,8 +802,8 @@ document.addEventListener('click',async e=>{
 });
 async function makeBackup(){
   const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const rows=[['날짜','1팀 선수1','1팀 선수2','2팀 선수1','2팀 선수2','1팀 점수','2팀 점수','결과','메모','저장 시각','기록 번호']];
-  [...matches].sort((x,y)=>(x.date+x.at).localeCompare(y.date+y.at)).forEach(m=>rows.push([m.date,m.a[0],m.a[1],m.b[0],m.b[1],m.sa,m.sb,m.sa>m.sb?'1팀 승':m.sa<m.sb?'2팀 승':'무승부',m.note,m.at,m.id]));
+  const rows=[['날짜','1팀 선수1','1팀 선수2','2팀 선수1','2팀 선수2','1팀 점수','2팀 점수','결과','메모','기록한 사람','저장 시각','기록 번호']];
+  [...matches].sort((x,y)=>(x.date+x.at).localeCompare(y.date+y.at)).forEach(m=>rows.push([m.date,m.a[0],m.a[1],m.b[0],m.b[1],m.sa,m.sb,m.sa>m.sb?'1팀 승':m.sa<m.sb?'2팀 승':'무승부',m.note,m.by,m.at,m.id]));
   rows.push([]);rows.push(['관리자가 정한 그룹']);Object.entries(MANUAL).forEach(([n,g])=>rows.push([n,g+'그룹']));
   const csv='\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n');
   const name=`samtegi_backup_${today()}.csv`;const blob=new Blob([csv],{type:'text/csv'});
