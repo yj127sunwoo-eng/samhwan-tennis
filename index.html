@@ -224,6 +224,7 @@ nav a[aria-current=page]{color:var(--court)}
 .bar1{display:grid;grid-template-columns:76px minmax(0,1fr) 34px;align-items:center;gap:8px;padding:5px 4px;cursor:pointer}
 .bn{font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden}
 .bar1 b{font-size:17px;color:#0f8a6c;text-align:right}
+.pmore{display:block;width:100%;margin-top:6px;border:0;border-top:1px dashed var(--line);background:none;padding:12px 0 4px;font-size:16px;font-weight:800;color:#0f8a6c;cursor:pointer}
 .dots{display:flex;flex-wrap:wrap;gap:4px}.dots i{width:16px;height:16px;border-radius:50%;background:#1fa38a}.dots i.e{background:#e3efe9}
 .hbox.hplay{border-color:#57d1b0}.hbox.hplay .hrib{color:#0f8a6c}
 .pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 4px}
@@ -470,7 +471,7 @@ function statsFor(list){
 }
 
 /* ---------- 화면 ---------- */
-let pTab='act';let boardAll=true;try{boardAll=localStorage.getItem('boardMode')!=='month'}catch(e){}
+let pTab='act';let playAll=false;let boardAll=true;try{boardAll=localStorage.getItem('boardMode')!=='month'}catch(e){}
 let view='home',form=null,statMonth=ym(today()),statAll=false,sortKey='arate',playerSel=null;
 const V={};
 function matchRow(m,actions){
@@ -555,7 +556,7 @@ V.home=()=>{
   ${teamSheet()}
 
   <div style="display:flex;align-items:baseline;justify-content:space-between"><h2>최근 경기</h2>${matches.length?`<a href="#history" style="color:var(--win);font-weight:700;font-size:15px">${isAdmin?'전체 기록 · 수정 ›':'전체 기록 ›'}</a>`:''}</div><div class="card">${!ready?'<div class="empty">기록을 불러오는 중…</div>':matches.length?matches.slice(0,8).map(m=>matchRow(m,0)).join(''):'<div class="empty">아직 기록된 경기가 없어요.<br>첫 경기를 기록해 보세요.</div>'}</div>
-  ${st.length?(()=>{const arr=[...st].sort((a,b)=>b.gp-a.gp||a.n.localeCompare(b.n,'ko'));const mx=arr[0].gp||1;return `<div class="hbox g hplay"><span class="hrib">🏃 출전 경기수</span>${arr.map(p=>`<div class="bar1" data-pl="${esc(p.n)}"><span class="bn">${esc(p.n)}</span><span class="dots">${(()=>{const T=Math.min(mx,12),f=mx<=12?p.gp:Math.max(1,Math.round(p.gp/mx*12));return '<i></i>'.repeat(f)+'<i class="e"></i>'.repeat(T-f)})()}</span><b class="num">${p.gp}</b></div>`).join('')}</div>`})():''}`;
+  ${st.length?(()=>{const arr=[...st].sort((a,b)=>b.gp-a.gp||a.n.localeCompare(b.n,'ko'));const mx=arr[0].gp||1;return `<div class="hbox g hplay"><span class="hrib">🏃 출전 경기수</span>${arr.slice(0,playAll?99:6).map(p=>`<div class="bar1" data-pl="${esc(p.n)}"><span class="bn">${esc(p.n)}</span><span class="dots">${(()=>{const T=Math.min(mx,12),f=mx<=12?p.gp:Math.max(1,Math.round(p.gp/mx*12));return '<i></i>'.repeat(f)+'<i class="e"></i>'.repeat(T-f)})()}</span><b class="num">${p.gp}</b></div>`).join('')}${arr.length>6?`<button class="pmore" id="playMore">${playAll?'접기 ▲':`전체 ${arr.length}명 보기 ▼`}</button>`:''}</div>`})():''}`;
 };
 V.history=()=>{
   const groups={};for(const m of matches)(groups[ym(m.date)]=groups[ym(m.date)]||[]).push(m);
@@ -718,6 +719,7 @@ document.addEventListener('click',async e=>{
   if(t.id==='logout'){if(t.dataset.armed!=='1'){t.dataset.armed='1';t.textContent='한 번 더 누르면 코드 입력 화면으로 가요';t.style.color='var(--lose)';setTimeout(()=>{if(t.isConnected){t.dataset.armed='0';t.textContent='클럽 코드 다시 입력';t.style.color='var(--sub)'}},4000);return}try{localStorage.removeItem('clubCode')}catch(e){}location.reload();return}
   if(t.id==='instSkip'){instSeen=true;try{localStorage.setItem('instSeen','1')}catch(e){}render();window.scrollTo(0,0);return}
   if(t.id==='installBtn'&&installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;render();return}
+  if(t.id==='playMore'){playAll=!playAll;render();if(!playAll){const c=$('.hplay');if(c)c.scrollIntoView({block:'nearest'})}return}
   if(t.id==='allrank'){statAll=boardAll;statMonth=ym(today());location.hash='stats';setTimeout(()=>{const h=$('#rankh');if(h)h.scrollIntoView({block:'start'});window.scrollBy(0,-10)},80);return}
   if(ds.mkimg){if(!isAdmin)return;const old=t.textContent,keep=boardAll;boardAll=ds.mkimg==='all';t.disabled=true;t.textContent='만드는 중…';try{await makeRankImage()}catch(x){toast('이미지를 만들지 못했어요')}boardAll=keep;t.disabled=false;t.textContent=old;return}
   if(t.id==='shotClose'){$('#shot').classList.remove('on');return}
