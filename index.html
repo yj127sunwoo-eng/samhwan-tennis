@@ -92,7 +92,8 @@ h3{font-size:16px;margin:18px 0 8px}
 #done{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.6);background:#fff;border-radius:28px;padding:26px 40px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);opacity:0;pointer-events:none;z-index:99;transition:all .25s}
 #done.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#done div{font-size:64px;line-height:1}#done b{display:block;font-size:26px;margin-top:8px;color:#0f8a6c}
 .byline{display:flex;align-items:center;gap:8px;margin:12px 2px 0;font-size:16px;color:var(--sub)}.byline b{color:var(--ink)}.byline .mini{margin-left:auto;min-height:38px}
-.mby{grid-column:1/-1;text-align:right;font-size:13px;color:var(--sub);margin-top:-4px}
+.score .mby{display:block;font:500 10px "Noto Sans KR";font-style:normal;color:var(--sub);opacity:.7;margin-top:1px;white-space:nowrap}
+.mbyA{margin-right:auto;align-self:center;font-size:14px;color:var(--sub)}.mbyA b{color:var(--ink)}
 .match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:12px 4px;border-top:1px solid var(--line)}
 .match:first-child{border-top:0}
 .team{display:flex;flex-direction:column;gap:4px;font-size:14px}
@@ -412,7 +413,7 @@ function makeMock(){ // 파일로 열었을 때만 쓰는 미리보기용 저장
   return{collection:()=>({onSnapshot(o,f){if(typeof o==='function')f=o;subs.push(f);setTimeout(emit,50);return()=>{}},doc:id=>({id:id||Math.random().toString(36).slice(2),async set(v){store.set(this.id,v);emit()},async delete(){store.delete(this.id);emit()}})}),_seed(arr){arr.forEach((v,i)=>store.set('s'+i,v));emit()}};
 }
 let col=()=>db.collection('matches');
-const CFG=window.TENNIS_CONFIG||{};const APPV='75';
+const CFG=window.TENNIS_CONFIG||{};const APPV='76';
 let isAdmin=false;try{isAdmin=localStorage.getItem('adm')==='d9f8fbec4dfb8708'}catch(e){}
 const PWH='e153cedda0fde545c6a536ab1c48e51fef7803efab0e1ac75e07af2af50e4c37';let pwOk=false;try{pwOk=localStorage.getItem('pwok')===PWH.slice(0,16)}catch(e){}
 const ADMH='d9f8fbec4dfb8708a3c72047f93b970d5bd9046091fc02603eeb5aeb3e66a46b';
@@ -487,7 +488,7 @@ const V={};
 function matchRow(m,actions){
   const wa=m.sa>m.sb,wb=m.sb>m.sa;
   const team=(t,w,r)=>`<div class="team ${r?'r':''} ${w?'w':''}">${t.map(n=>`<div class="p">${av(n,'sm')}<span>${esc(n)}</span></div>`).join('')}</div>`;
-  return `<div class="match">${team(m.a,wa)}<div class="score num"><span class="${wa?'wn':''}">${m.sa}</span> : <span class="${wb?'wn':''}">${m.sb}</span><small>${esc(m.date.slice(5).replace('-','.'))}</small></div>${team(m.b,wb,1)}${m.by?`<div class="mby">✍️ ${esc(m.by)} 기록</div>`:''}${actions&&canWrite&&isAdmin?`<div class="mact"><button class="mini" data-edit="${esc(m.id)}">수정</button><button class="mini danger" data-del="${esc(m.id)}">삭제</button></div>`:''}</div>`;
+  return `<div class="match">${team(m.a,wa)}<div class="score num"><span class="${wa?'wn':''}">${m.sa}</span> : <span class="${wb?'wn':''}">${m.sb}</span><small>${esc(m.date.slice(5).replace('-','.'))}</small>${m.by&&!(actions&&isAdmin)?`<i class="mby">✍${esc(m.by)}</i>`:''}</div>${team(m.b,wb,1)}${actions&&canWrite&&isAdmin?`<div class="mact"><span class="mbyA">✍️ 기록: <b>${m.by?esc(m.by):'모름'}</b>${m.editedBy?` · 수정: ${esc(m.editedBy)}`:''}</span><button class="mini" data-edit="${esc(m.id)}">수정</button><button class="mini danger" data-del="${esc(m.id)}">삭제</button></div>`:''}</div>`;
 }
 function rateOf(){const P=Object.fromEntries(statsFor(matches).players.map(x=>[x.n,x]));return n=>{const x=P[n];return x?(x.w+1)/(x.gp+2):0.5}}
 function splitBalance(all){const r=rateOf();const g=n=>({A:3,B:2,C:1})[GRADE[n]||'B']||2;const [p0,p1,p2,p3]=all;
@@ -593,7 +594,7 @@ V.record=()=>{
   <div style="display:flex;gap:8px;margin-top:10px"><input type="text" id="guest" placeholder="게스트 이름 추가" maxlength="10"><button class="mini" id="addG" style="min-height:46px;white-space:nowrap">추가</button></div>`;
   const mini=t=>`<div class="mside ${t}"><b>${t==='a'?'🔵 1팀':'🟠 2팀'}</b>${[0,1].map(i=>`<span class="${f.act===t+i?'on':''}">${esc(f[t][i]||'빈 칸')}</span>`).join('')}</div>`;
   const sheet=f.sheet?`<div class="sheetbg" data-sclose="1"></div><div class="sheet" role="dialog" aria-label="선수 고르기"><div class="shead"><b>${f.act?`${f.act[0]==='a'?'🔵 1팀':'🟠 2팀'} ${+f.act[1]+1}번 선수를 고르세요`:'선수를 고르세요'}</b><button class="sx" data-sclose="1" aria-label="닫기">✕ 닫기</button></div><div class="smini">${mini('a')}${mini('b')}</div><div class="sbody">${pickBlock}</div></div>`:'';
-  return sheet+meSheet()+`<h2>${f.id?'경기 수정':'경기 기록'}</h2>
+  return sheet+meSheet()+`<h2>${f.id?'경기 수정':'경기 기록'}</h2>${f.id?`<p class="muted" style="margin:-6px 2px 8px;font-size:14px">✍️ 처음 기록: <b>${f.by?esc(f.by):'모름'}</b></p>`:''}
   <label class="f" for="fd">날짜</label><input type="date" id="fd" value="${esc(f.date)}">
   <label class="f">선수와 스코어 <span class="muted">· 빈 칸을 누르면 선수 명단이 떠요</span></label>
   <div class="slots"><div class="side ${f.act&&f.act[0]==='a'?'on':''}"><span class="tag">🔵 1팀</span>${slot('a',0)}${slot('a',1)}${stp('a')}</div>
@@ -797,7 +798,7 @@ document.addEventListener('click',async e=>{
     return}
   if((ds.edit||ds.del)&&!isAdmin)return;
   if(ds.edit){const m=matches.find(x=>x.id===ds.edit);if(m){form=newForm(m);location.hash='record';if(view==='record')render()}return}
-  if(ds.del){pendingDel=ds.del;modalMode='del';$('#mt').textContent='이 경기를 삭제할까요?';$('#mYes').textContent='삭제';const m=matches.find(x=>x.id===ds.del);$('#mm').textContent=m?`${m.date} · ${m.a.join('·')} ${m.sa}:${m.sb} ${m.b.join('·')}`:'';$('#modal').classList.add('on');$('#mNo').focus();return}
+  if(ds.del){pendingDel=ds.del;modalMode='del';$('#mt').textContent='이 경기를 삭제할까요?';$('#mYes').textContent='삭제';const m=matches.find(x=>x.id===ds.del);$('#mm').textContent=m?`${m.date} · ${m.a.join('·')} ${m.sa}:${m.sb} ${m.b.join('·')} · 기록: ${m.by||'모름'}`:'';$('#modal').classList.add('on');$('#mNo').focus();return}
   if(t.id==='backup'){await makeBackup();return}
   if(t.id==='mNo'){$('#modal').classList.remove('on');return}
   if(t.id==='mYes'&&modalMode==='dup'){$('#modal').classList.remove('on');skipDup=true;const sb=$('#save');if(sb)sb.click();return}
