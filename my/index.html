@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>가르시아 테니스</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14402c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="내 테니스">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="icon" href="../icon-192.png">
+<style>
+:root{--bg:#f1f5ef;--card:#fff;--ink:#14241a;--sub:#5d6f62;--line:#dbe5d8;--deep:#14402c;--acc:#1f7a4d;--ball:#d4e83a;--win:#1f6fd1;--lose:#c23b4a;--draw:#8a8f2a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Noto Sans KR",system-ui,sans-serif;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+header{background:var(--deep);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;font-size:22px;font-weight:800}
+header small{font-size:14px;font-weight:500;color:#bfe0cc;margin-left:6px}
+main{max-width:640px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+h2{font-size:20px;margin:0 0 10px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:10px 0 12px;font-size:16px;font-weight:700;color:var(--sub)}
+nav button b{display:block;font-size:26px;line-height:1.2}
+nav button.on{color:var(--acc)}
+.big{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:19px;font-weight:800;background:var(--acc);color:#fff}
+.ghost{border:2px solid var(--acc);background:#fff;color:var(--acc)}
+/* 달력 */
+.mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mhead button{border:1px solid var(--line);background:#fff;border-radius:12px;width:52px;height:46px;font-size:22px}
+.mhead .t{font-size:22px;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow{text-align:center;font-size:14px;color:var(--sub);font-weight:700}
+.dow:first-child{color:var(--lose)}.dow:last-child{color:var(--win)}
+.day{border:1px solid var(--line);border-radius:10px;min-height:58px;padding:3px 2px;text-align:center;background:#fff;font-size:17px;font-weight:700;position:relative}
+.day.out{visibility:hidden}
+.day.today{border:2px solid var(--acc)}
+.day.sel{background:var(--deep);color:#fff}
+.day.sun{color:var(--lose)}.day.sat{color:var(--win)}.day.sel.sun,.day.sel.sat{color:#fff}
+.dots{display:flex;justify-content:center;gap:3px;margin-top:2px;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%}
+.d-court{background:var(--acc)}.d-game{background:var(--win)}.d-etc{background:#999}.d-open{background:#e0a400}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--sub);margin-top:8px}
+.legend span{display:flex;align-items:center;gap:4px}
+.ev{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.ev:first-of-type{border-top:0}
+.ev .tm{font-weight:800;min-width:60px}
+.ev .tx{flex:1}
+.ev .tx small{display:block;color:var(--sub);font-size:15px}
+.ev .x{border:0;background:none;color:var(--sub);font-size:15px;text-decoration:underline}
+.tag{display:inline-block;font-size:13px;font-weight:800;border-radius:6px;padding:1px 6px;color:#fff;margin-right:4px}
+.t-court{background:var(--acc)}.t-game{background:var(--win)}.t-etc{background:#888}.t-open{background:#e0a400}
+/* 예약 시계 */
+.clk{display:flex;gap:12px;align-items:center;border-top:1px solid var(--line);padding:14px 0}
+.clk:first-of-type{border-top:0}
+.clk .nm{font-size:19px;font-weight:800}
+.clk .rule{font-size:14px;color:var(--sub)}
+.clk .left{font-size:22px;font-weight:900;color:var(--deep);font-variant-numeric:tabular-nums}
+.clk.soon .left{color:var(--lose)}
+.clk .when{font-size:15px;color:var(--sub)}
+.clk a{flex:none;text-decoration:none;background:var(--acc);color:#fff;border-radius:12px;padding:12px 12px;font-size:16px;font-weight:800;text-align:center;line-height:1.25}
+.clk .info{flex:1}
+.note{font-size:14px;color:var(--sub);margin-top:8px}
+/* 경기 기록 */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats div{background:var(--bg);border-radius:12px;padding:8px 2px}
+.stats b{display:block;font-size:26px}
+.stats span{font-size:14px;color:var(--sub)}
+.match{border-top:1px solid var(--line);padding:10px 0;display:flex;gap:10px;align-items:center}
+.match:first-of-type{border-top:0}
+.res{width:44px;height:44px;border-radius:50%;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
+.r-w{background:var(--win)}.r-l{background:var(--lose)}.r-d{background:var(--draw)}
+.match .tx{flex:1}.match small{display:block;color:var(--sub);font-size:15px}
+.match .sc{font-size:24px;font-weight:900}
+.prow{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}
+.prow:first-of-type{border-top:0}
+/* 입력 창 */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
+.sheet.on{display:flex}
+.sheet form{background:#fff;width:100%;max-width:640px;margin:0 auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+label{display:block;font-weight:700;margin:10px 0 4px}
+input,select{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:18px;background:#fff}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 4px;font-weight:800}
+.seg button.on{border-color:var(--acc);background:var(--acc);color:#fff}
+.score{display:flex;align-items:center;gap:10px;justify-content:center}
+.score input{width:80px;text-align:center;font-size:28px;font-weight:900}
+.btns{display:flex;gap:8px;margin-top:16px}.btns>*{flex:1}
+.empty{color:var(--sub);text-align:center;padding:10px 0}
+</style>
+</head>
+<body>
+<header>🎾 가르시아 테니스<small>나만의 테니스 수첩</small></header>
+<main id="app"></main>
+<nav>
+  <button data-tab="cal"><b>📅</b>내 달력</button>
+  <button data-tab="clock"><b>⏰</b>예약 오픈</button>
+  <button data-tab="rec"><b>🏆</b>내 경기</button>
+</nav>
+
+<div class="sheet" id="evSheet"><form id="evForm">
+  <h2>📅 일정 넣기</h2>
+  <div class="seg" id="evKind">
+    <button type="button" data-k="court" class="on">코트 예약</button>
+    <button type="button" data-k="game">경기 약속</button>
+    <button type="button" data-k="etc">기타</button>
+  </div>
+  <label>날짜</label><input type="date" name="date" required>
+  <div class="row">
+    <div><label>시작</label><input type="time" name="t1" value="10:00"></div>
+    <div><label>끝</label><input type="time" name="t2" value="12:00"></div>
+  </div>
+  <label>장소</label><input name="place" list="courtList" placeholder="예: 보라매 3번 코트">
+  <label>메모</label><input name="memo" placeholder="예: 공종웅·송기율과 복식">
+  <div class="btns"><button type="button" class="big ghost" data-close>닫기</button><button class="big">저장</button></div>
+</form></div>
+
+<div class="sheet" id="mSheet"><form id="mForm">
+  <h2>🏆 경기 결과 넣기</h2>
+  <label>날짜</label><input type="date" name="date" required>
+  <label>장소</label><input name="place" list="courtList" placeholder="예: 보라매">
+  <label>내 파트너</label><input name="partner" list="peopleList" placeholder="이름 (단식이면 비워 두세요)">
+  <div class="row">
+    <div><label>상대 1</label><input name="op1" list="peopleList" placeholder="이름"></div>
+    <div><label>상대 2</label><input name="op2" list="peopleList" placeholder="이름"></div>
+  </div>
+  <label>점수 (우리 : 상대)</label>
+  <div class="score"><input name="me" type="number" inputmode="numeric" min="0" max="99" required><b style="font-size:28px">:</b><input name="op" type="number" inputmode="numeric" min="0" max="99" required></div>
+  <div class="btns"><button type="button" class="big ghost" data-close>닫기</button><button class="big">저장</button></div>
+</form></div>
+
+<datalist id="courtList"></datalist>
+<datalist id="peopleList"></datalist>
+
+<script>
+const SEOUL='https://yeyak.seoul.go.kr/web/main.do';
+const YDP='https://srent.y-sisul.or.kr/page/rent/s04.od.list.asp';
+// 예약 오픈 규칙 (가르시아가 알려 준 내용, 2026-12-01)
+const COURTS=[
+  {n:'보라매',   site:SEOUL, rule:'매일 오전 9시',          kind:'daily',  h:9},
+  {n:'동작',     site:SEOUL, rule:'매일 오전 9시',          kind:'daily',  h:9},
+  {n:'한강공원', site:SEOUL, rule:'매월 1일 0시',           kind:'month',  days:[1],     h:0},
+  {n:'남부도로', site:SEOUL, rule:'매월 10일·25일 0시',     kind:'month',  days:[10,25], h:0},
+  {n:'목동 에너지공사', site:SEOUL, rule:'2주마다 토요일 0시', kind:'biweek', anchor:'2026-12-05', h:0, warn:'격주 기준일 확인 중'},
+  {n:'대림운동장', site:YDP, rule:'매월 15일 오전 10시',    kind:'month',  days:[15],    h:10},
+  {n:'양평누리', site:YDP,   rule:'매월 25일 오전 11시',    kind:'month',  days:[25],    h:11},
+];
+function nextOpen(c,now){
+  const at=(y,m,d)=>new Date(y,m,d,c.h,0,0);
+  if(c.kind==='daily'){let t=at(now.getFullYear(),now.getMonth(),now.getDate());if(t<=now)t=at(now.getFullYear(),now.getMonth(),now.getDate()+1);return t}
+  if(c.kind==='month'){for(let k=0;k<3;k++){const y=now.getFullYear(),m=now.getMonth()+k;for(const d of c.days){const t=at(y,m,d);if(t>now)return t}}}
+  if(c.kind==='biweek'){const a=new Date(c.anchor+'T00:00:00');a.setHours(c.h);let t=new Date(a);while(t<=now)t.setDate(t.getDate()+14);return t}
+}
+function opensOn(c,date){ // 이 날짜에 예약이 열리나
+  if(c.kind==='daily')return false; // 매일이라 달력에는 표시 안 함
+  if(c.kind==='month')return c.days.includes(date.getDate());
+  if(c.kind==='biweek'){const a=new Date(c.anchor+'T00:00:00');const diff=Math.round((date-a)/864e5);return diff>=0&&diff%14===0}
+}
+
+// 저장 (이 휴대폰 안에만)
+const load=(k)=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}};
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let events=load('my_events'), matches=load('my_matches');
+
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const DOW=['일','월','화','수','목','금','토'];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function kor(d){return (d.getMonth()+1)+'월 '+d.getDate()+'일('+DOW[d.getDay()]+')'}
+function hm(d){const h=d.getHours();if(h===0&&!d.getMinutes())return '0시(전날 밤 12시)';return (h<12?'오전 ':'오후 ')+((h%12)||12)+'시'+(d.getMinutes()?' '+d.getMinutes()+'분':'')}
+
+let tab=localStorage.getItem('my_tab')||'cal';
+const today=new Date();
+let view=new Date(today.getFullYear(),today.getMonth(),1);
+let sel=ymd(today);
+let timer=null;
+
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  clearInterval(timer);
+  const app=document.getElementById('app');
+  if(tab==='cal')app.innerHTML=calHTML();
+  if(tab==='clock'){app.innerHTML=clockHTML();timer=setInterval(()=>{app.innerHTML=clockHTML()},1000)}
+  if(tab==='rec')app.innerHTML=recHTML();
+  fillLists();
+}
+
+function calHTML(){
+  const y=view.getFullYear(),m=view.getMonth();
+  const first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
+  let g=DOW.map(d=>`<div class="dow">${d}</div>`).join('');
+  for(let i=0;i<first;i++)g+='<div class="day out"></div>';
+  for(let d=1;d<=n;d++){
+    const dt=new Date(y,m,d),k=ymd(dt),w=dt.getDay();
+    const evs=events.filter(e=>e.date===k);
+    const games=matches.filter(e=>e.date===k);
+    let dots=evs.map(e=>`<i class="dot d-${e.kind}"></i>`).join('')+games.map(()=>'<i class="dot d-game"></i>').join('');
+    if(COURTS.some(c=>opensOn(c,dt)))dots+='<i class="dot d-open"></i>';
+    g+=`<button class="day ${k===ymd(today)?'today':''} ${k===sel?'sel':''} ${w===0?'sun':w===6?'sat':''}" data-day="${k}">${d}<div class="dots">${dots}</div></button>`;
+  }
+  const sd=new Date(sel+'T00:00:00');
+  const list=[];
+  COURTS.filter(c=>opensOn(c,sd)).forEach(c=>list.push({t:pad(c.h)+':00',html:`<span class="tag t-open">예약 오픈</span>${esc(c.n)}<small>${hm(new Date(2000,0,1,c.h))}에 예약 열림</small>`}));
+  events.filter(e=>e.date===sel).forEach(e=>list.push({t:e.t1||'',html:`<span class="tag t-${e.kind}">${{court:'코트 예약',game:'경기 약속',etc:'기타'}[e.kind]}</span>${esc(e.place||'')}<small>${esc(e.t1||'')}${e.t2?'~'+esc(e.t2):''} ${esc(e.memo||'')}</small>`,del:e.id}));
+  matches.filter(e=>e.date===sel).forEach(e=>list.push({t:'',html:`<span class="tag t-game">경기 결과</span>${e.me}:${e.op} ${resWord(e)}<small>${esc(teamText(e))}</small>`}));
+  list.sort((a,b)=>a.t.localeCompare(b.t));
+  return `<div class="card">
+    <div class="mhead"><button data-mv="-1">‹</button><span class="t">${y}년 ${m+1}월</span><button data-mv="1">›</button></div>
+    <div class="grid">${g}</div>
+    <div class="legend"><span><i class="dot d-court"></i>코트 예약</span><span><i class="dot d-game"></i>경기</span><span><i class="dot d-open"></i>예약 오픈일</span><span><i class="dot d-etc"></i>기타</span></div>
+  </div>
+  <div class="card"><h2>${kor(sd)}</h2>
+    ${list.length?list.map(x=>`<div class="ev"><div class="tx">${x.html}</div>${x.del?`<button class="x" data-delev="${x.del}">지우기</button>`:''}</div>`).join(''):'<div class="empty">일정이 없어요</div>'}
+  </div>
+  <button class="big" data-addev>＋ 이 날에 일정 넣기</button>`;
+}
+
+function left(ms){
+  const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),mi=Math.floor(s%3600/60),se=s%60;
+  if(d>0)return `${d}일 ${h}시간 ${mi}분`;
+  if(h>0)return `${h}시간 ${mi}분 ${pad(se)}초`;
+  return `${mi}분 ${pad(se)}초`;
+}
+function clockHTML(){
+  const now=new Date();
+  const rows=COURTS.map(c=>({c,t:nextOpen(c,now)})).sort((a,b)=>a.t-b.t);
+  return `<div class="card"><h2>⏰ 다음 예약 오픈</h2>
+  ${rows.map(({c,t})=>{const ms=t-now;return `<div class="clk ${ms<3600e3?'soon':''}">
+    <div class="info"><div class="nm">${esc(c.n)}</div>
+      <div class="left">${left(ms)} 남음</div>
+      <div class="when">${kor(t)} ${hm(t)} · ${esc(c.rule)}${c.warn?' ('+c.warn+')':''}</div></div>
+    <a href="${c.site}" target="_blank" rel="noopener">예약<br>사이트</a></div>`}).join('')}
+  <div class="note">빨간 글씨는 1시간 안에 열리는 곳이에요. 열리기 5분 전에 미리 로그인해 두세요.</div></div>`;
+}
+
+function resOf(e){return e.me>e.op?'w':e.me<e.op?'l':'d'}
+function resWord(e){return {w:'승',l:'패',d:'무'}[resOf(e)]}
+function teamText(e){const o=[e.op1,e.op2].filter(Boolean).join('·');return (e.partner?'나·'+e.partner:'나')+(o?' vs '+o:'')+(e.place?' · '+e.place:'')}
+function recHTML(){
+  const ms=[...matches].sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at);
+  const w=ms.filter(e=>resOf(e)==='w').length,l=ms.filter(e=>resOf(e)==='l').length,d=ms.length-w-l;
+  const rate=ms.length?Math.round((w+d*.5)/ms.length*100):0;
+  const ym=ymd(today).slice(0,7);const mon=ms.filter(e=>e.date.startsWith(ym));
+  const mw=mon.filter(e=>resOf(e)==='w').length,md=mon.filter(e=>resOf(e)==='d').length;
+  const P={};ms.forEach(e=>{if(!e.partner)return;const p=P[e.partner]||(P[e.partner]={g:0,w:0});p.g++;p.w+=resOf(e)==='w'?1:resOf(e)==='d'?.5:0});
+  const plist=Object.entries(P).sort((a,b)=>b[1].g-a[1].g).slice(0,5);
+  return `<button class="big" data-addm>＋ 경기 결과 넣기</button><div style="height:14px"></div>
+  <div class="card"><h2>🏆 내 성적 (전체)</h2>
+    <div class="stats"><div><b>${ms.length}</b><span>경기</span></div><div><b style="color:var(--win)">${w}</b><span>승</span></div><div><b style="color:var(--lose)">${l}</b><span>패</span></div><div><b>${rate}%</b><span>승률</span></div></div>
+    <div class="note">이번 달: ${mon.length}경기 ${mw}승 ${mon.length-mw-md}패${md?' '+md+'무':''} · 무승부는 0.5승으로 계산</div></div>
+  ${plist.length?`<div class="card"><h2>🤝 파트너별</h2>${plist.map(([n,p])=>`<div class="prow"><span>${esc(n)}</span><span>${p.g}경기 · 승률 ${Math.round(p.w/p.g*100)}%</span></div>`).join('')}</div>`:''}
+  <div class="card"><h2>최근 경기</h2>
+    ${ms.length?ms.slice(0,30).map(e=>`<div class="match"><div class="res r-${resOf(e)}">${resWord(e)}</div><div class="tx">${esc(teamText(e))}<small>${kor(new Date(e.date+'T00:00:00'))}</small></div><div class="sc">${e.me}:${e.op}</div><button class="x" data-delm="${e.id}" style="border:0;background:none;color:var(--sub);text-decoration:underline">지우기</button></div>`).join(''):'<div class="empty">아직 기록이 없어요</div>'}
+  </div>`;
+}
+
+function fillLists(){
+  const places=new Set(COURTS.map(c=>c.n));events.forEach(e=>e.place&&places.add(e.place));matches.forEach(e=>e.place&&places.add(e.place));
+  document.getElementById('courtList').innerHTML=[...places].map(p=>`<option value="${esc(p)}">`).join('');
+  const ppl=new Set();matches.forEach(e=>[e.partner,e.op1,e.op2].forEach(x=>x&&ppl.add(x)));
+  document.getElementById('peopleList').innerHTML=[...ppl].map(p=>`<option value="${esc(p)}">`).join('');
+}
+
+// 일정 창
+let evKind='court';
+const evSheet=document.getElementById('evSheet'),evForm=document.getElementById('evForm');
+const mSheet=document.getElementById('mSheet'),mForm=document.getElementById('mForm');
+document.getElementById('evKind').onclick=e=>{const b=e.target.closest('button');if(!b)return;evKind=b.dataset.k;document.querySelectorAll('#evKind button').forEach(x=>x.classList.toggle('on',x===b))};
+evForm.onsubmit=e=>{e.preventDefault();const f=new FormData(evForm);
+  events.push({id:Date.now().toString(36),kind:evKind,date:f.get('date'),t1:f.get('t1'),t2:f.get('t2'),place:f.get('place').trim(),memo:f.get('memo').trim()});
+  save('my_events',events);sel=f.get('date');const d=new Date(sel+'T00:00:00');view=new Date(d.getFullYear(),d.getMonth(),1);evSheet.classList.remove('on');render()};
+mForm.onsubmit=e=>{e.preventDefault();const f=new FormData(mForm);
+  matches.push({id:Date.now().toString(36),date:f.get('date'),place:f.get('place').trim(),partner:f.get('partner').trim(),op1:f.get('op1').trim(),op2:f.get('op2').trim(),me:+f.get('me'),op:+f.get('op'),at:Date.now()});
+  save('my_matches',matches);mSheet.classList.remove('on');render()};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.sheet').classList.remove('on'));
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.tab){tab=t.dataset.tab;localStorage.setItem('my_tab',tab);render();scrollTo(0,0)}
+  else if(t.dataset.mv){view=new Date(view.getFullYear(),view.getMonth()+ +t.dataset.mv,1);render()}
+  else if(t.dataset.day){sel=t.dataset.day;render()}
+  else if(t.hasAttribute('data-addev')){evForm.reset();evForm.date.value=sel;evSheet.classList.add('on')}
+  else if(t.hasAttribute('data-addm')){mForm.reset();mForm.date.value=ymd(new Date());mSheet.classList.add('on')}
+  else if(t.dataset.delev){if(confirm('이 일정을 지울까요?')){events=events.filter(x=>x.id!==t.dataset.delev);save('my_events',events);render()}}
+  else if(t.dataset.delm){if(confirm('이 경기를 지울까요?')){matches=matches.filter(x=>x.id!==t.dataset.delm);save('my_matches',matches);render()}}
+});
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
