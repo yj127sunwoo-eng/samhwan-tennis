@@ -224,6 +224,10 @@ nav a[aria-current=page]{color:var(--court)}
 .bar1{display:grid;grid-template-columns:76px minmax(0,1fr) 34px;align-items:center;gap:8px;padding:5px 4px;cursor:pointer}
 .bn{font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden}
 .bar1 b{font-size:17px;color:#0f8a6c;text-align:right}
+.gcnt{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:start;padding:9px 4px;border-top:1px dashed var(--line)}.gcnt:first-of-type{border-top:0}
+.gcnt>b{font-size:17px;color:#0f8a6c;white-space:nowrap;padding-top:3px}
+.gnames{display:flex;flex-wrap:wrap;gap:6px}.gnames span{background:#e8f6f1;color:#0b5a47;border-radius:14px;padding:4px 11px;font-size:16px;font-weight:800;cursor:pointer}
+.gcnt.top .gnames span{background:#1fa38a;color:#fff}
 .pmore{display:block;width:100%;margin-top:6px;border:0;border-top:1px dashed var(--line);background:none;padding:12px 0 4px;font-size:16px;font-weight:800;color:#0f8a6c;cursor:pointer}
 .dots{display:flex;flex-wrap:wrap;gap:4px}.dots i{width:16px;height:16px;border-radius:50%;background:#1fa38a}.dots i.e{background:#e3efe9}
 .hbox.hplay{border-color:#57d1b0}.hbox.hplay .hrib{color:#0f8a6c}
@@ -556,7 +560,7 @@ V.home=()=>{
   ${teamSheet()}
 
   <div style="display:flex;align-items:baseline;justify-content:space-between"><h2>최근 경기</h2>${matches.length?`<a href="#history" style="color:var(--win);font-weight:700;font-size:15px">${isAdmin?'전체 기록 · 수정 ›':'전체 기록 ›'}</a>`:''}</div><div class="card">${!ready?'<div class="empty">기록을 불러오는 중…</div>':matches.length?matches.slice(0,8).map(m=>matchRow(m,0)).join(''):'<div class="empty">아직 기록된 경기가 없어요.<br>첫 경기를 기록해 보세요.</div>'}</div>
-  ${st.length?(()=>{const arr=[...st].sort((a,b)=>b.gp-a.gp||a.n.localeCompare(b.n,'ko'));const mx=arr[0].gp||1;return `<div class="hbox g hplay"><span class="hrib">🏃 출전 경기수</span>${arr.slice(0,playAll?99:6).map(p=>`<div class="bar1" data-pl="${esc(p.n)}"><span class="bn">${esc(p.n)}</span><span class="dots">${(()=>{const T=Math.min(mx,12),f=mx<=12?p.gp:Math.max(1,Math.round(p.gp/mx*12));return '<i></i>'.repeat(f)+'<i class="e"></i>'.repeat(T-f)})()}</span><b class="num">${p.gp}</b></div>`).join('')}${arr.length>6?`<button class="pmore" id="playMore">${playAll?'접기 ▲':`전체 ${arr.length}명 보기 ▼`}</button>`:''}</div>`})():''}`;
+  ${st.length?(()=>{const G={};st.forEach(p=>(G[p.gp]=G[p.gp]||[]).push(p.n));const ks=Object.keys(G).map(Number).sort((a,b)=>b-a);return `<div class="hbox hplay"><span class="hrib">🏃 출전 경기수</span>${ks.map((k,i)=>`<div class="gcnt${i===0?' top':''}"><b class="num">${k}경기</b><div class="gnames">${G[k].sort((a,b)=>a.localeCompare(b,'ko')).map(n=>`<span data-pl="${esc(n)}">${esc(n)}</span>`).join('')}</div></div>`).join('')}</div>`})():''}`;
 };
 V.history=()=>{
   const groups={};for(const m of matches)(groups[ym(m.date)]=groups[ym(m.date)]||[]).push(m);
