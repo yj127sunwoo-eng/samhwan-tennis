@@ -132,13 +132,12 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
     <label>점수 (우리 : 상대) <small>— 경기 끝나고 넣어도 돼요</small></label>
     <div class="score"><input name="me" type="number" inputmode="numeric" min="0" max="99"><b style="font-size:28px">:</b><input name="op" type="number" inputmode="numeric" min="0" max="99"></div>
   </div>
-  <div id="courtBox">
-    <label>메모</label><input name="memo" placeholder="예: 3번 코트, 4명">
-  </div>
+  <label>메모</label><input name="memo" placeholder="예: 3번 코트, 4명">
   <div class="btns"><button type="button" class="big ghost" data-close>닫기</button><button class="big">저장</button></div>
   <button type="button" class="del hide" id="delBtn">이 일정 지우기</button>
 </form></div>
 
+<input type="file" id="icsFile" accept=".ics,text/calendar" style="display:none">
 <script>
 const SEOUL='https://yeyak.seoul.go.kr/web/main.do';
 const YDP='https://srent.y-sisul.or.kr/page/rent/s04.od.list.asp';
@@ -198,7 +197,7 @@ function itemRow(e){
   if(e.kind==='court')return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-court">코트 예약</span><b>${esc(e.place||'코트')}</b><small>${time} ${esc(e.memo||'')}</small></div></div>`;
   const who=[e.partner?'파트너 '+esc(e.partner):'',[e.op1,e.op2].filter(Boolean).map(esc).join('·')].filter(Boolean).join(' / 상대 ');
   const right=hasScore(e)?`<span class="sc">${e.me}:${e.op}</span><span class="res r-${resOf(e)}">${RW[resOf(e)]}</span>`:`<button class="sbtn" data-edit="${e.id}">점수 넣기</button>`;
-  return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-game">경기</span><b>${esc(e.place||'')}</b> <small>${time}</small><div class="who">${who||'<span style="color:var(--sub)">함께한 사람 미입력</span>'}</div></div><div>${right}</div></div>`;
+  return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-game">경기</span><b>${esc(e.place||'')}</b> <small>${time}</small><div class="who">${who||(e.memo?'':'<span style="color:var(--sub)">함께한 사람 미입력</span>')}</div>${e.memo?`<small>${esc(e.memo)}</small>`:''}</div><div>${right}</div></div>`;
 }
 
 function calHTML(){
@@ -222,7 +221,7 @@ function calHTML(){
   </div>
   <div class="card"><h2>${kor(sd)}</h2>${opens}${day.map(itemRow).join('')}${!opens&&!day.length?'<div class="empty">일정이 없어요</div>':''}
     ${day.length?'<div class="note">일정을 누르면 고치거나 지울 수 있어요.</div>':''}</div>
-  <button class="big" data-add>＋ 이 날에 일정 넣기</button>`;
+  <button class="big" data-add>＋ 이 날에 일정 넣기</button><div style="height:10px"></div><button class="big ghost" data-import>📥 카카오 달력 일정 가져오기</button>`;
 }
 
 function left(ms){
@@ -271,7 +270,7 @@ const sheet=document.getElementById('sheet'),f=document.getElementById('f');
 let kind='game',editId=null,slot='partner';
 function setKind(k){kind=k;document.querySelectorAll('#kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   document.getElementById('kind').classList.toggle('game',k==='game');
-  document.getElementById('gameBox').classList.toggle('hide',k!=='game');document.getElementById('courtBox').classList.toggle('hide',k==='game')}
+  document.getElementById('gameBox').classList.toggle('hide',k!=='game')}
 function setSlot(s){slot=s;['partner','op1','op2'].forEach(n=>f[n].classList.toggle('focus',n===s))}
 function chips(){
   const pc={};COURTS.forEach(c=>pc[c.n]=0);items.forEach(e=>{if(e.place)pc[e.place]=(pc[e.place]||0)+1});
@@ -305,8 +304,8 @@ f.onclick=ev=>{
 };
 f.onsubmit=ev=>{ev.preventDefault();
   const v=k=>f[k].value.trim();
-  const e={id:editId||Date.now().toString(36),kind,date:v('date'),t1:v('t1'),t2:v('t2'),place:v('place')};
-  if(kind==='game')Object.assign(e,{partner:v('partner'),op1:v('op1'),op2:v('op2'),me:v('me'),op:v('op')});else e.memo=v('memo');
+  const old=items.find(x=>x.id===editId)||{};const e={...old,id:editId||Date.now().toString(36),kind,date:v('date'),t1:v('t1'),t2:v('t2'),place:v('place'),memo:v('memo')};
+  if(kind==='game')Object.assign(e,{partner:v('partner'),op1:v('op1'),op2:v('op2'),me:v('me'),op:v('op')});
   items=items.filter(x=>x.id!==e.id);items.push(e);save();
   sel=e.date;const d=new Date(sel+'T00:00:00');view=new Date(d.getFullYear(),d.getMonth(),1);
   sheet.classList.remove('on');tab='cal';render()};
@@ -319,7 +318,47 @@ document.addEventListener('click',ev=>{
   else if(t.dataset.mv){view=new Date(view.getFullYear(),view.getMonth()+ +t.dataset.mv,1);render()}
   else if(t.dataset.day){sel=t.dataset.day;render()}
   else if(t.hasAttribute('data-add'))openSheet(null);
+  else if(t.hasAttribute('data-import'))document.getElementById('icsFile').click();
 });
+// 카카오 톡캘린더(iCal .ics 파일) 가져오기
+const PLACE_KEYS=['보라매','동작','한강','이촌','망원','잠원','난지','뚝섬','광나루','남부','목동','에너지','대림','양평','누리'];
+function parseICS(txt){
+  const lines=txt.replace(/\r\n[ \t]/g,'').replace(/\n[ \t]/g,'').split(/\r?\n/);
+  const out=[];let cur=null;
+  const un=v=>v.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').trim();
+  const dt=v=>{const m=v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})\d{0,2}(Z?))?/);if(!m)return null;
+    if(m[4]==null)return {date:`${m[1]}-${m[2]}-${m[3]}`,time:''};
+    let d=m[6]?new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5])):new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]);
+    return {date:ymd(d),time:pad(d.getHours())+':'+pad(d.getMinutes())}};
+  for(const L of lines){
+    if(L==='BEGIN:VEVENT')cur={};
+    else if(L==='END:VEVENT'){if(cur&&cur.s)out.push(cur);cur=null}
+    else if(cur){const i=L.indexOf(':');if(i<0)continue;const key=L.slice(0,i).split(';')[0],val=L.slice(i+1);
+      if(key==='SUMMARY')cur.sum=un(val);else if(key==='LOCATION')cur.loc=un(val);else if(key==='UID')cur.uid=val.trim();
+      else if(key==='DTSTART')cur.s=dt(val);else if(key==='DTEND')cur.e=dt(val);else if(key==='RRULE')cur.rr=1}
+  }
+  return out;
+}
+function toItem(v){
+  const text=(v.sum||'')+' '+(v.loc||'');
+  let place='';const words=text.split(/\s+/);
+  const w=words.find(x=>PLACE_KEYS.some(k=>x.includes(k)));if(w)place=w;
+  return {id:'k'+(v.uid||v.s.date+v.sum).replace(/[^\w-]/g,'').slice(-40),from:'kakao',
+    kind:/예약/.test(text)?'court':'game',date:v.s.date,t1:v.s.time,t2:v.e&&v.e.date===v.s.date?v.e.time:'',
+    place,memo:v.sum||'',partner:'',op1:'',op2:'',me:'',op:''};
+}
+document.getElementById('icsFile').onchange=async ev=>{
+  const file=ev.target.files[0];ev.target.value='';if(!file)return;
+  const list=parseICS(await file.text()).map(toItem);
+  const have=new Set(items.map(x=>x.id));const add=list.filter(x=>!have.has(x.id));
+  if(!list.length){alert('파일에서 일정을 찾지 못했어요. 카카오 달력 파일이 맞는지 확인해 주세요.');return}
+  if(!add.length){alert('새 일정이 없어요. 이미 모두 가져왔어요.');return}
+  const ex=add.slice(0,5).map(x=>'· '+x.date.slice(5).replace('-','/')+' '+x.memo).join('\n');
+  if(!confirm(`카카오 달력에서 새 일정 ${add.length}개를 가져올까요?\n\n${ex}${add.length>5?'\n…':''}\n\n잘못 들어간 일정은 나중에 눌러서 고치거나 지울 수 있어요.`))return;
+  items.push(...add);save();
+  const last=add.map(x=>x.date).sort().pop();sel=last;const d=new Date(last+'T00:00:00');view=new Date(d.getFullYear(),d.getMonth(),1);
+  tab='cal';render();alert(`${add.length}개를 가져왔어요.`);
+};
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
