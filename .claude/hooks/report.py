@@ -10,7 +10,8 @@ from datetime import datetime, timedelta, timezone
 
 PROJECT = "samhwan-tennis"
 DOC = "clubs/samhwan5500/matches/_control"
-AGENTS = {"booking-manager", "scorekeeper", "match-analyst", "app-developer", "qa-umpire"}
+AGENTS = {"booking-manager", "scorekeeper", "match-analyst", "app-developer", "qa-umpire",
+          "moto-mechanic", "guitar-teacher", "schedule-secretary"}
 
 
 def api_key():
