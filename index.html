@@ -421,7 +421,7 @@ const PWH='e153cedda0fde545c6a536ab1c48e51fef7803efab0e1ac75e07af2af50e4c37';let
 const ADMH='d9f8fbec4dfb8708a3c72047f93b970d5bd9046091fc02603eeb5aeb3e66a46b';
 const ORIG_URL=location.href,DEFAULT_CLUB='samhwan5500';
 try{const q=new URLSearchParams(location.search).get('c');if(q){localStorage.setItem('clubCode',q.toLowerCase().replace(/\s/g,''));history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
-const UA=navigator.userAgent||'',IS_KAKAO=/KAKAOTALK/i.test(UA),IS_IOS=/iPhone|iPad|iPod/i.test(UA),IS_STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,IS_SAMSUNG=/SamsungBrowser/i.test(UA);
+const UA=navigator.userAgent||'',IS_KAKAO=/KAKAOTALK/i.test(UA),IS_IOS=/iPhone|iPad|iPod/i.test(UA),IS_STANDALONE=(()=>{let f=['standalone','fullscreen','minimal-ui'].some(m=>matchMedia('(display-mode: '+m+')').matches)||navigator.standalone===true||/^android-app:/.test(document.referrer||'');try{const u=new URLSearchParams(location.search);if(u.get('app')==='1'){f=true;u.delete('app');const q=u.toString();history.replaceState(null,'',location.pathname+(q?'?'+q:'')+location.hash)}}catch(e){}return f})(),IS_SAMSUNG=/SamsungBrowser/i.test(UA);
 let instSeen=false;try{instSeen=localStorage.getItem('instSeen')==='1'}catch(e){}
 let noticeOk=false;try{noticeOk=localStorage.getItem('noticeOk')==='1'}catch(e){}
 if(IS_KAKAO&&!IS_IOS){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(ORIG_URL)}
