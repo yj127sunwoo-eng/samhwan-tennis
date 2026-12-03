@@ -354,6 +354,8 @@ nav a{font-size:14px}nav a svg{width:28px;height:28px}
 .shot .row{display:flex;gap:10px;width:min(420px,100%)}.shot .row button{flex:1;min-height:54px;border-radius:12px;border:0;font-size:17px;font-weight:900}
 .shot .go{background:#fee500;color:#3c1e1e}.shot .no{background:#fff;color:#111}
 @media(max-width:360px){body{font-size:17px}.team{font-size:15px}}
+.notice .nlist{text-align:left;margin:14px auto 18px;padding:0 0 0 20px;max-width:440px;font-size:18px;line-height:1.55}
+.notice .nlist li{margin:8px 0}
 </style>
 </head>
 <body>
@@ -421,6 +423,7 @@ const ORIG_URL=location.href,DEFAULT_CLUB='samhwan5500';
 try{const q=new URLSearchParams(location.search).get('c');if(q){localStorage.setItem('clubCode',q.toLowerCase().replace(/\s/g,''));history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
 const UA=navigator.userAgent||'',IS_KAKAO=/KAKAOTALK/i.test(UA),IS_IOS=/iPhone|iPad|iPod/i.test(UA),IS_STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,IS_SAMSUNG=/SamsungBrowser/i.test(UA);
 let instSeen=false;try{instSeen=localStorage.getItem('instSeen')==='1'}catch(e){}
+let noticeOk=false;try{noticeOk=localStorage.getItem('noticeOk')==='1'}catch(e){}
 if(IS_KAKAO&&!IS_IOS){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(ORIG_URL)}
 let installEvt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(view==='home')render()});
 window.addEventListener('appinstalled',()=>{installEvt=null;instSeen=true;try{localStorage.setItem('instSeen','1')}catch(e){}toast('설치됐어요! 홈 화면의 아이콘으로 열어 보세요');render()});
@@ -542,6 +545,14 @@ function instSteps(){
   if(IS_SAMSUNG)return li(['화면 아래 오른쪽 <b>≡</b> (줄 세 개)를 누르세요','<b>"현재 페이지 추가"</b> → <b>"홈 화면"</b>을 누르세요','<b>추가</b>를 누르면 끝!']);
   return li(['화면 오른쪽 위 <b>⋮</b> (점 세 개)를 누르세요','<b>"홈 화면에 추가"</b> 또는 <b>"앱 설치"</b>를 누르세요','<b>설치</b> (또는 <b>추가</b>)를 누르면 끝!']);
 }
+function noticeScreen(){ // 처음 한 번만 보여 주는 이용 안내 (개인정보)
+  return `<section class="iscreen notice"><div class="ibig">📋</div><h2>삼테기 이용 안내</h2>
+  <ul class="nlist"><li><b>경기 날짜, 이름, 점수만</b> 기록해요. 전화번호 같은 다른 정보는 받지 않아요.</li>
+  <li>기록은 <b>클럽 순위와 통계</b>에만 쓰고, 회원끼리만 봐요.</li>
+  <li>휴대폰의 <b>연락처, 사진, 위치, 카톡 정보</b>는 쓰지 않아요.</li>
+  <li>이름을 빼거나 별명으로 바꾸고 싶으면 <b>관리자</b>에게 말씀해 주세요.</li></ul>
+  <button class="cta igo" id="noticeOk">확인했어요</button></section>`;
+}
 function installScreen(){
   return `<section class="iscreen"><div class="ibig">📲</div><h2>삼테기를 휴대폰에 설치하세요</h2>
   <p class="isub">한 번만 하면 다음부터 홈 화면의 <b>🎾 삼테기</b> 아이콘을 눌러 바로 열려요.</p>
@@ -549,6 +560,7 @@ function installScreen(){
   <button class="iskip" id="instSkip">나중에 할게요 (그냥 쓰기)</button></section>`;
 }
 V.home=()=>{
+  if(!noticeOk)return noticeScreen();
   if(!IS_STANDALONE&&!instSeen)return installScreen();
   const cm=ym(today()),list=boardAll?matches:matches.filter(m=>ym(m.date)===cm),st=statsFor(list).players;
   const pool=st.some(p=>p.gp>=2)?st.filter(p=>p.gp>=2):st;
@@ -733,6 +745,7 @@ document.addEventListener('click',async e=>{
     if(h===ADMH){isAdmin=true;try{localStorage.setItem('adm',ADMH.slice(0,16))}catch(e){}toast('관리자로 설정됐어요');render()}else{$('#admErr').textContent='관리자 코드가 맞지 않아요.'}return}
   if(t.id==='admOut'){isAdmin=false;try{localStorage.removeItem('adm')}catch(e){}toast('관리자를 해제했어요');render();return}
   if(t.id==='logout'){if(t.dataset.armed!=='1'){t.dataset.armed='1';t.textContent='한 번 더 누르면 코드 입력 화면으로 가요';t.style.color='var(--lose)';setTimeout(()=>{if(t.isConnected){t.dataset.armed='0';t.textContent='클럽 코드 다시 입력';t.style.color='var(--sub)'}},4000);return}try{localStorage.removeItem('clubCode')}catch(e){}location.reload();return}
+  if(t.id==='noticeOk'){noticeOk=true;try{localStorage.setItem('noticeOk','1')}catch(e){}render();window.scrollTo(0,0);return}
   if(t.id==='instSkip'){instSeen=true;try{localStorage.setItem('instSeen','1')}catch(e){}render();window.scrollTo(0,0);return}
   if(t.id==='installBtn'&&installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;render();return}
   if(t.id==='playMore'){playAll=!playAll;render();if(!playAll){const c=$('.hplay');if(c)c.scrollIntoView({block:'nearest'})}return}
