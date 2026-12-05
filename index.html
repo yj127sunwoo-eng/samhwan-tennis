@@ -227,6 +227,8 @@ nav a[aria-current=page]{color:var(--court)}
 .hv{font-size:19px;font-weight:900;color:#c08a00;line-height:1.15;white-space:nowrap}.hbox.m .hv{color:#0f8a6c}
 .hb{font-size:12px;font-weight:700;color:var(--sub);margin-left:3px;font-family:'Noto Sans KR',sans-serif}
 .hs{font-size:13px;color:var(--sub);font-weight:700;white-space:nowrap}
+.hrow.pre{opacity:.55}.hrow.pre .hv{color:var(--sub)}
+.hpre{margin:6px 2px 0;padding-top:8px;border-top:2px dotted var(--line);font-size:12.5px;font-weight:800;color:var(--sub);text-align:center}.hpre+.hrow{border-top:0}
 .hempty{color:var(--sub);font-size:14px;padding:10px 4px}
 .hbox.g{border-color:#9fb4dc}.hbox.g .hrib{color:var(--court)}
 .hplay{margin-top:30px;padding:26px 10px 10px}
@@ -564,12 +566,12 @@ V.home=()=>{
   if(!IS_STANDALONE&&!instSeen)return installScreen();
   const cm=ym(today()),list=boardAll?matches:matches.filter(m=>ym(m.date)===cm),st=statsFor(list).players;
   const pool=st.some(p=>p.gp>=2)?st.filter(p=>p.gp>=2):st;
-  const mg=minFor(st);const byRate=st.filter(p=>p.gp>=mg).sort((a,b)=>b.arate-a.arate||b.rate-a.rate||b.gp-a.gp||b.diff-a.diff).slice(0,5);
+  const mg=minFor(st);const rsort=(a,b)=>b.arate-a.arate||b.rate-a.rate||b.gp-a.gp||b.diff-a.diff;const byRate=[...st.filter(p=>p.gp>=mg).sort(rsort),...st.filter(p=>p.gp<mg).sort(rsort)].slice(0,5);
   const byRaw=st.filter(p=>p.gp>=mg).sort((a,b)=>b.rate-a.rate||b.gp-a.gp||b.diff-a.diff).slice(0,5);
   const byDiff=[...st].sort((a,b)=>b.diff-a.diff||b.rate-a.rate||b.gp-a.gp).slice(0,5);
   const most=[...st].sort((a,b)=>b.gp-a.gp)[0];
-  const row=(r,i,v,sub)=>`<div class="hrow" data-pl="${esc(r.n)}"><span class="hk">${i+1}</span>${av(r.n)}<div class="ht"><div class="hn">${esc(r.n)}</div><div class="hv num">${v}</div>${sub?`<div class="hs">${sub}</div>`:''}</div></div>`;
-  const box=(cls,label,arr,f,sub)=>`<div class="hbox ${cls}"><span class="hrib">${label}</span>${arr.length?arr.map((r,i)=>row(r,i,f(r),sub?sub(r):'')).join(''):`<div class="hempty">아직 기록 없음</div>`}</div>`;
+  const row=(r,i,v,sub,pre)=>`<div class="hrow${pre?' pre':''}" data-pl="${esc(r.n)}"><span class="hk">${pre?'·':i+1}</span>${av(r.n)}<div class="ht"><div class="hn">${esc(r.n)}</div><div class="hv num">${v}</div>${sub?`<div class="hs">${sub}</div>`:''}</div></div>`;
+  const box=(cls,label,arr,f,sub)=>`<div class="hbox ${cls}"><span class="hrib">${label}</span>${arr.length?arr.map((r,i)=>{const pre=cls==='y'&&mg&&r.gp<mg;return (pre&&(i===0||arr[i-1].gp>=mg)?`<div class="hpre">${MINGP}경기 전 · 참고</div>`:'')+row(r,i,f(r),pre?r.gp+'경기':(sub?sub(r):''),pre)}).join(''):`<div class="hempty">아직 기록 없음</div>`}</div>`;
   return installCard()+`<div class="htabs"><button data-board="1" aria-pressed="${boardAll}">전체 기간</button><button data-board="0" aria-pressed="${!boardAll}">이번 달</button></div>
   <p class="hsum">${boardAll?'전체 기간':ymLabel(cm)} · 경기 ${list.length}개</p>
   <div class="hcols">${box('y','🏆 승률<small class="hb">(보정)</small> TOP5',byRate,r=>pct(r.arate))}${box('m','➕ 득실 TOP5',byDiff,r=>(r.diff>0?'+':'')+r.diff)}</div>
