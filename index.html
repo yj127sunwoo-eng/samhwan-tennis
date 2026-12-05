@@ -390,7 +390,8 @@ const gtag=n=>{const g=GRADE[n]||(PHOTO[n]?'B':'');return hasGroups()&&g?`<span 
 const hasGroups=()=>Object.values(GRADE).some(v=>v==='A'||v==='C');
 const GR={A:3,B:2,C:1},gr=n=>GR[GRADE[n]]||2;
 const MINGP=5; // 승률 순위에 들어가는 최소 경기 수 (해당자가 한 명도 없으면 전원 표시)
-const minFor=list=>list.some(p=>p.gp>=MINGP)?MINGP:0;
+// 경기를 한 회원의 절반 이상이 5경기를 채우기 전까지는 모두를 순위에 보여 줌
+const minFor=list=>list.filter(p=>p.gp>=MINGP).length*2>=list.length&&list.some(p=>p.gp>=MINGP)?MINGP:0;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const av=(n,c='')=>PHOTO[n]?`<img class="av ${c}" src="${PHOTO[n]}" alt="">`:`<span class="av ${c}" aria-hidden="true">${esc(String(n||'?').slice(0,1))}</span>`;
