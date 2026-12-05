@@ -109,7 +109,8 @@ h3{font-size:16px;margin:18px 0 8px}
 .mini{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:transparent;font-size:14px}
 .mini.danger{color:var(--lose);border-color:currentColor}
 /* 입력 */
-.slots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:stretch}
+.slots{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:5px;align-items:stretch}
+.svs{align-self:center;font-weight:900;font-size:19px;color:var(--sub);letter-spacing:-.5px}
 .side{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .side.on{border-color:var(--court)}
 .side .tag{font-size:20px;font-weight:900;color:var(--court)}
@@ -612,7 +613,7 @@ V.record=()=>{
   return sheet+meSheet()+`<h2>${f.id?'경기 수정':'경기 기록'}</h2>${f.id?`<p class="muted" style="margin:-6px 2px 8px;font-size:14px">✍️ 처음 기록: <b>${f.by?esc(f.by):'모름'}</b></p>`:''}
   <label class="f" for="fd">날짜</label><input type="date" id="fd" value="${esc(f.date)}">
   <label class="f">선수와 스코어 <span class="muted">· 빈 칸을 누르면 선수 명단이 떠요</span></label>
-  <div class="slots"><div class="side ${f.act&&f.act[0]==='a'?'on':''}"><span class="tag">🔵 1팀</span>${slot('a',0)}${slot('a',1)}${stp('a')}</div>
+  <div class="slots"><div class="side ${f.act&&f.act[0]==='a'?'on':''}"><span class="tag">🔵 1팀</span>${slot('a',0)}${slot('a',1)}${stp('a')}</div><div class="svs">VS</div>
   <div class="side bt ${f.act&&f.act[0]==='b'?'on':''}"><span class="tag">🟠 2팀</span>${slot('b',0)}${slot('b',1)}${stp('b')}</div></div>
   <div class="err" id="ferr"></div>
   <button class="cta" id="save" ${canWrite?'':'disabled'}>${f.id?'수정 저장':'경기결과 저장'}</button>
