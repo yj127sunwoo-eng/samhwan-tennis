@@ -421,7 +421,7 @@ function makeMock(){ // 파일로 열었을 때만 쓰는 미리보기용 저장
   return{collection:()=>({onSnapshot(o,f){if(typeof o==='function')f=o;subs.push(f);setTimeout(emit,50);return()=>{}},doc:id=>({id:id||Math.random().toString(36).slice(2),async set(v){store.set(this.id,v);emit()},async delete(){store.delete(this.id);emit()}})}),_seed(arr){arr.forEach((v,i)=>store.set('s'+i,v));emit()}};
 }
 let col=()=>db.collection('matches');
-const CFG=window.TENNIS_CONFIG||{};const APPV='87';
+const CFG=window.TENNIS_CONFIG||{};const APPV='88';
 let isAdmin=false;try{isAdmin=localStorage.getItem('adm')==='d9f8fbec4dfb8708'}catch(e){}
 const PWH='e153cedda0fde545c6a536ab1c48e51fef7803efab0e1ac75e07af2af50e4c37';let pwOk=false;try{pwOk=localStorage.getItem('pwok')===PWH.slice(0,16)}catch(e){}
 const ADMH='d9f8fbec4dfb8708a3c72047f93b970d5bd9046091fc02603eeb5aeb3e66a46b';
@@ -478,11 +478,11 @@ function listen(){
 /* ---------- 통계 계산 ---------- */
 function statsFor(list){
   const P={},pairs={};
-  const g=n=>P[n]||(P[n]={n,gp:0,w:0,l:0,d:0,adj:0,half:0,gf:0,ga:0,W:0,E:0,GW:0,GE:0,rec:0});
+  const g=n=>P[n]||(P[n]={n,gp:0,w:0,l:0,d:0,adj:0,half:0,soft:0,gf:0,ga:0,W:0,E:0,GW:0,GE:0,rec:0});
   for(const m of list){
     const res=m.sa>m.sb?1:m.sa<m.sb?-1:0;
-    for(const[t,mine,their,r]of[[m.a,m.sa,m.sb,res],[m.b,m.sb,m.sa,-res]]){
-      for(const n of t){const p=g(n);p.gp++;r>0?p.w++:r<0?p.l++:p.d++;const pt=t.find(x=>x!==n);if(r>0){if(gr(pt)>gr(n)){p.adj+=0.5;p.half++}else p.adj+=1}else if(r===0)p.adj+=0.5;p.gf+=mine;p.ga+=their;const s=m.stats[n];if(s){p.W+=s.w;p.E+=s.e;p.GW+=s.gw;p.GE+=s.ge;p.rec++}}
+    for(const[t,mine,their,r,o]of[[m.a,m.sa,m.sb,res,m.b],[m.b,m.sb,m.sa,-res,m.a]]){const isA=x=>GRADE[x]==='A',tough=o.some(isA)&&!t.some(isA);
+      for(const n of t){const p=g(n);p.gp++;r>0?p.w++:r<0?p.l++:p.d++;const pt=t.find(x=>x!==n);if(r>0){if(gr(pt)>gr(n)){p.adj+=0.5;p.half++}else p.adj+=1}else if(r===0)p.adj+=0.5;else if(tough){p.adj+=0.5;p.soft++}p.gf+=mine;p.ga+=their;const s=m.stats[n];if(s){p.W+=s.w;p.E+=s.e;p.GW+=s.gw;p.GE+=s.ge;p.rec++}}
       const k=[...t].sort().join('·');const q=pairs[k]||(pairs[k]={k,t:[...t].sort(),gp:0,w:0});q.gp++;if(r>0)q.w++;else if(r===0)q.w+=0.5;
     }
   }
@@ -647,7 +647,7 @@ V.stats=()=>{
   <div class="seg" role="group" aria-label="정렬">${Object.entries(keys).map(([k,l])=>`<button data-sort="${k}" aria-pressed="${sortKey===k}">${l}순</button>`).join('')}</div>
   ${isRate&&players.length&&!mg?`<p class="muted" style="margin:10px 2px 0">아직 ${MINGP}경기 이상 한 회원이 없어 모두 표시해요. ${MINGP}경기 이상이 생기면 그 회원들만 순위에 올라요.</p>`:''}<div class="card scroll" style="margin-top:10px">${players.length?`<table class="stbl"><thead><tr><th>#</th><th>회원</th><th>경기수</th><th>승-무-패</th><th>승률</th><th>보정</th><th>득실</th>${hasRec?'<th>W</th><th>E</th><th>W−E</th>':''}</tr></thead><tbody>
   ${sorted.map((p,i)=>`${isRate&&p.gp<mg&&(i===0||sorted[i-1].gp>=mg)?`<tr><td colspan="7" style="text-align:left;color:var(--sub);font-size:14px;padding-top:16px">${MINGP}경기 미만 (승률 순위 제외)</td></tr>`:''}<tr${isRate&&p.gp<mg?' style="opacity:.6"':''}><td class="num">${isRate&&p.gp<mg?'–':i+1}</td><td class="nm"><div data-pl="${esc(p.n)}" style="cursor:pointer">${av(p.n,'sm')}<span style="text-decoration:underline;text-underline-offset:3px">${esc(p.n)}</span>${gtag(p.n)}</div></td><td class="num">${p.gp}</td><td class="num">${p.w}-${p.d}-${p.l}</td><td><div style="display:flex;align-items:center;gap:6px;justify-content:flex-end"><span class="num">${pct(p.rate)}</span><div class="bar hide-s"><i style="width:${Math.round(p.rate*100)}%"></i></div></div></td><td class="num" style="color:var(--win);font-weight:900">${pct(p.arate)}</td><td class="num" style="color:${p.diff>0?'var(--win)':p.diff<0?'var(--lose)':'inherit'}">${p.diff>0?'+':''}${p.diff}</td>${hasRec?(p.rec?`<td class="num">${p.W}</td><td class="num">${p.E}</td><td class="num">${p.W-p.E>0?'+':''}${p.W-p.E}</td>`:'<td>–</td><td>–</td><td>–</td>'):''}</tr>`).join('')}</tbody></table>`:'<div class="empty">이 기간에는 기록된 경기가 없어요.</div>'}</div>
-  <p class="muted" style="margin:8px 2px 0;font-size:14px">보정 승률: 나보다 <b>윗그룹 파트너</b>와 이긴 경기는 <b>0.5승</b>으로 계산해요. 무승부도 0.5승.<br>그룹은 <b>전체 기록의 승률</b>로 자동으로 나눠요 (5경기 이상 회원 중 상위 ⅓ A그룹, 하위 ⅓ C그룹, 나머지 B그룹).</p>
+  <p class="muted" style="margin:8px 2px 0;font-size:14px">보정 승률: 나보다 <b>윗그룹 파트너</b>와 이긴 경기는 <b>0.5승</b>, 우리 팀에 A그룹이 없이 <b>A그룹이 있는 팀</b>에 진 경기도 <b>0.5승</b>으로 계산해요. 무승부도 0.5승.<br>그룹은 <b>전체 기록의 승률</b>로 자동으로 나눠요 (5경기 이상 회원 중 상위 ⅓ A그룹, 하위 ⅓ C그룹, 나머지 B그룹).</p>
   <h3>환상의 복식조 <span class="muted">· 2경기 이상</span></h3>
   <div class="card">${bp.length?bp.map(p=>`<div class="pair">${av(p.t[0],'sm')}${av(p.t[1],'sm')}<span class="n">${esc(p.t.join(' · '))}</span><span class="num" style="font-size:20px">${pct(p.w/p.gp)}</span><span class="muted">${p.gp}경기</span></div>`).join(''):'<div class="empty">같은 조로 2경기 이상 한 팀이 아직 없어요.</div>'}</div>
   <h3>최근 6개월 경기 수</h3><div class="card"><div class="fig"><svg id="trend" role="img" aria-label="월별 경기 수"></svg></div></div>`;
@@ -658,7 +658,7 @@ V.players=()=>{
     const head=`<button class="mini" data-back style="margin-top:6px">‹ 회원 목록</button>
     <div class="pcard"><div class="pimg">${PHOTO[n]?`<img src="${PHOTO[n].replace('p/','pf/')}" alt="">`:`<div class="pnone">${esc(String(n).slice(0,1))}</div>`}<div class="pname"><b>${esc(n)}</b>${GRADE[n]?`<span class="gt g${GRADE[n]}">${GRADE[n]}</span>`:''}</div></div>
     <div class="pstat"><div><b class="num">${p.gp}</b><span>경기</span></div><div><b class="num">${p.w}-${p.d}-${p.l}</b><span>승-무-패</span></div><div><b class="num">${pct(p.rate)}</b><span>승률</span></div><div class="hl"><b class="num">${pct(p.arate||0)}</b><span>보정 승률</span></div></div>
-    ${p.half?`<p class="phalf">윗그룹 파트너와 이긴 ${p.half}경기는 0.5승으로 계산했어요</p>`:''}</div>
+    ${p.half?`<p class="phalf">윗그룹 파트너와 이긴 ${p.half}경기는 0.5승으로 계산했어요</p>`:''}${p.soft?`<p class="phalf">A그룹이 있는 팀에 진 ${p.soft}경기는 0.5승으로 계산했어요</p>`:''}</div>
     <div class="ptabs"><button data-ptab="act" aria-pressed="${pTab==='act'}">활동</button><button data-ptab="stat" aria-pressed="${pTab==='stat'}">통계</button></div>`;
     if(pTab==='act'){
       const g={};for(const m of mine)(g[m.date]=g[m.date]||[]).push(m);
@@ -737,7 +737,7 @@ async function makeRankImage(){
     x.fillStyle='#d4e83a';x.fillText(pct(p.arate),765,y+60);x.fillStyle='#dfe7f7';x.font=F(700,34);x.fillText(pct(p.rate),905,y+60);x.font=F(700,40);
     x.fillStyle=p.diff>0?'#8fd3ff':p.diff<0?'#ff9aa8':'#fff';x.fillText((p.diff>0?'+':'')+p.diff,1010,y+60);x.textAlign='left';x.globalAlpha=1}
   if(!st.length){x.fillStyle='#fff';x.font=F(500,36);x.fillText('아직 기록된 경기가 없어요',60,top+60)}
-  x.fillStyle='#9fb4dc';x.font=F(500,28);x.fillText(`${mg?'순위는 '+MINGP+'경기 이상':MINGP+'경기 이상부터 정식 순위'} · 윗조 파트너와 승리·무승부는 0.5승`,60,H-85);x.fillText('yj127sunwoo-eng.github.io/samhwan-tennis',60,H-42);
+  x.fillStyle='#9fb4dc';x.font=F(500,28);x.fillText(`${mg?'순위는 '+MINGP+'경기 이상':MINGP+'경기 이상부터 정식 순위'} · 무승부, 윗조 파트너와 승리, A조 있는 팀에 패배는 0.5승`,60,H-85);x.fillText('yj127sunwoo-eng.github.io/samhwan-tennis',60,H-42);
   shotBlob=await new Promise(r=>c.toBlob(r,'image/png'));$('#shotImg').src=URL.createObjectURL(shotBlob);$('#shot').classList.add('on');
 }
 function syncForm(){if(!form)return;const d=$('#fd'),n=$('#fn'),det=$('#det');if(d)form.date=d.value;if(n)form.note=n.value;if(det)form.open=det.open}
