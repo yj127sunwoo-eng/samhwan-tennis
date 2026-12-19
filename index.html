@@ -245,6 +245,16 @@ nav a[aria-current=page]{color:var(--court)}
 .pgc .av{width:46px;height:46px}.pgc.top .av{box-shadow:0 0 0 3px #f2c94c}
 .pgn{font-size:15px;font-weight:800;white-space:nowrap;max-width:100%;overflow:hidden}
 .pgc b{font-size:15px;color:var(--court);white-space:nowrap}
+.adjq{display:block;margin:12px auto 0;padding:10px 18px;border:2px solid #f3c74d;border-radius:999px;background:#fff8e1;color:#8a5a00;font-size:17px;font-weight:900}
+.adjin{font-size:18px;line-height:1.55;margin:4px 0 12px;word-break:keep-all}
+.adjh{font-size:18px;margin:18px 0 8px}
+.adjr{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:12px 14px;margin:6px 0;font-size:17px;line-height:1.35;word-break:keep-all}
+.adjr.h{background:#fff6dc}.adjr.g{background:#e7f6ec}
+.adje{font-size:24px}.adjt{flex:1}.adjv{font-size:20px;white-space:nowrap}
+.adjs{color:var(--sub);font-size:15px;margin:8px 2px;word-break:keep-all}
+.adjx{background:var(--card);border-radius:14px;padding:14px;font-size:17px;line-height:1.7;word-break:keep-all}
+.adjx span{color:var(--sub);font-size:15px}.adjx b.big{font-size:21px;color:var(--win)}
+.adja{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.adja span{display:flex;align-items:center;gap:6px;background:#fff6dc;border-radius:999px;padding:4px 12px 4px 4px;font-weight:800;color:inherit;font-size:16px}.adja .av{width:30px;height:30px}
 .hnote{text-align:center;color:var(--sub);font-size:13px;margin:10px 0 0}
 .hmenu{background:var(--card);border-radius:20px;padding:4px 14px;margin-top:14px;box-shadow:0 4px 12px rgba(0,0,0,.05)}
 .hmi{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:16px 2px;font-size:19px;font-weight:800;color:var(--ink);text-align:left;cursor:pointer}.hmi:first-child{border-top:0}
@@ -422,7 +432,7 @@ function makeMock(){ // 파일로 열었을 때만 쓰는 미리보기용 저장
   return{collection:()=>({onSnapshot(o,f){if(typeof o==='function')f=o;subs.push(f);setTimeout(emit,50);return()=>{}},doc:id=>({id:id||Math.random().toString(36).slice(2),async set(v){store.set(this.id,v);emit()},async delete(){store.delete(this.id);emit()}})}),_seed(arr){arr.forEach((v,i)=>store.set('s'+i,v));emit()}};
 }
 let col=()=>db.collection('matches');
-const CFG=window.TENNIS_CONFIG||{};const APPV='93';
+const CFG=window.TENNIS_CONFIG||{};const APPV='95';
 let isAdmin=false;try{isAdmin=localStorage.getItem('adm')==='d9f8fbec4dfb8708'}catch(e){}
 const PWH='e153cedda0fde545c6a536ab1c48e51fef7803efab0e1ac75e07af2af50e4c37';let pwOk=false;try{pwOk=localStorage.getItem('pwok')===PWH.slice(0,16)}catch(e){}
 const ADMH='d9f8fbec4dfb8708a3c72047f93b970d5bd9046091fc02603eeb5aeb3e66a46b';
@@ -508,6 +518,25 @@ function splitRandom(all,prev){const key=x=>[x[0],x[1]].sort().join('|');const o
   for(let i=0;i<20;i++){p=[...all];for(let j=p.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[p[j],p[k]]=[p[k],p[j]]}if([key(p.slice(0,2)),key(p.slice(2))].sort().join('/')!==old)break}
   return {A:p.slice(0,2),B:p.slice(2)}}
 let tm={sel:[],A:null,B:null,open:false,how:''};
+let adjOpen=false;
+function adjSheet(){if(!adjOpen)return '';const As=Object.keys(GRADE).filter(n=>GRADE[n]==='A').sort((a,b)=>a.localeCompare(b,'ko'));
+  const R=(e,t,v,c)=>`<div class="adjr${c?' '+c:''}"><span class="adje">${e}</span><span class="adjt">${t}</span><b class="adjv">${v}</b></div>`;
+  return `<div class="sheetbg" data-aclose="1"></div><div class="sheet big still" role="dialog" aria-label="보정승률 설명"><div class="shead"><b>🏆 보정승률이 뭐예요?</b><button class="sx" data-aclose="1" aria-label="닫기">✕ 닫기</button></div><div class="sbody">
+  <p class="adjin">누구와 짝이 되고 누구를 만났는지 생각해서 <b>공평하게 다시 계산한 승률</b>이에요.</p>
+  <h3 class="adjh">경기마다 이렇게 쳐요</h3>
+  ${R('🎾','이기면','1승')}
+  ${R('🌟','A그룹 짝꿍과 함께 이기면','0.5승','h')}
+  ${R('🌟','A그룹 짝꿍과 함께 이겼는데<br>상대 팀에도 A그룹이 있으면','0.75승','h')}
+  ${R('🤝','비기면','0.5승')}
+  ${R('💪','우리 팀에 A그룹이 없는데<br>A그룹 있는 팀에 지면','0.25승','g')}
+  ${R('😅','그 밖에 지면','0승')}
+  <p class="adjs">※ 내가 A그룹이면 이긴 경기는 언제나 1승이에요.</p>
+  <h3 class="adjh">계산 예시</h3>
+  <div class="adjx">4경기를 쳤다면<br>🌟 0.5 + 🎾 1 + 💪 0.25 + 😅 0 = <b>1.75승</b><br>1.75 ÷ 4경기 = <b class="big">보정승률 44%</b><br><span>(그냥 승률은 2승 2패라 50%)</span></div>
+  <h3 class="adjh">A그룹은 누구예요?</h3>
+  <div class="adjx">매달 1일, <b>지난달 승률 TOP5</b>가 A그룹이 돼요.<br><span>${gmLabel()}</span><div class="adja">${As.length?As.map(n=>`<span>${av(n)}${esc(n)}</span>`).join(''):'이번 달은 A그룹이 없어요'}</div></div>
+  <p class="adjs">5경기 이상 친 회원만 정식 순위에 올라요.</p>
+  </div></div>`}
 function teamCard(){return `<button class="imgbtn tmbtn" id="tmOpen" style="margin-top:10px">🤝 게임 전 팀짜기 도우미</button>`}
 function tmChip(n){return `${av(n)}<span class="tmn">${esc(n)}</span>${gtag(n)}`}
 function teamResult(){
@@ -579,8 +608,9 @@ V.home=()=>{
   <p class="hsum">${boardAll?'전체 기간':ymLabel(cm)} · 경기 ${list.length}개</p>
   <div class="hcols">${box('y','🏆 승률<small class="hb">(보정)</small> TOP5',byRate,r=>pct(r.arate))}${box('m','➕ 득실 TOP5',byDiff,r=>(r.diff>0?'+':'')+r.diff)}</div>
   <p class="hnote">선택한 기간에 ${MINGP}경기 이상 뛴 회원만 순위에 올라요</p>
+  <button class="adjq" id="adjOpen">❓ 보정승률이 뭐예요?</button>
   <button class="imgbtn" id="allrank">📊 전체 순위표 보기</button>
-  ${teamCard()}
+  ${teamCard()}${adjSheet()}
   ${teamSheet()}
 
   <div style="display:flex;align-items:baseline;justify-content:space-between"><h2>최근 경기</h2>${matches.length?`<a href="#history" style="color:var(--win);font-weight:700;font-size:15px">${isAdmin?'전체 기록 · 수정 ›':'전체 기록 ›'}</a>`:''}</div><div class="card">${!ready?'<div class="empty">기록을 불러오는 중…</div>':matches.length?matches.slice(0,8).map(m=>matchRow(m,0)).join(''):'<div class="empty">아직 기록된 경기가 없어요.<br>첫 경기를 기록해 보세요.</div>'}</div>
@@ -769,9 +799,11 @@ document.addEventListener('click',async e=>{
   if(ds.sclose){form.sheet=false;render();return}
   if(ds.sc){const k='s'+ds.sc[0];form[k]=Math.max(0,Math.min(9,form[k]+(ds.sc[1]==='+'?1:-1)));render();return}
   if(ds.ms){const[n,k,op]=ds.ms.split('|');const s=form.stats[n]||(form.stats[n]={w:0,e:0,gw:0,ge:0});s[k]=Math.max(0,Math.min(99,s[k]+(op==='+'?1:-1)));form.open=true;render();return}
+  if(t.id==='adjOpen'){adjOpen=true;render();return}
   if(t.id==='tmOpen'){tm.open=true;tm.anim=true;render();return}
   if(t.id==='tmPick'){tm.open=true;tm.sel=tm.A?[...tm.A,...tm.B]:tm.sel;tm.A=null;tm.B=null;render();return}
   if(ds.tclose){tm.open=false;render();return}
+  if(ds.aclose){adjOpen=false;render();return}
   if(ds.tpick!==undefined){const n=ds.tpick,i=tm.sel.indexOf(n);if(i>=0)tm.sel.splice(i,1);else if(tm.sel.length<4)tm.sel.push(n);else{toast('4명까지 고를 수 있어요. 뺄 선수를 먼저 누르세요');return}
     if(tm.sel.length===4){const o=splitBalance(tm.sel);tm.A=o.A;tm.B=o.B;tm.how='bal';render();spinTeams(o,'bal');return}
     const on=tm.sel.includes(n);t.classList.toggle('a',on);t.setAttribute('aria-pressed',on);const bd=t.querySelector('.badge');if(on&&!bd)t.insertAdjacentHTML('afterbegin','<span class="badge">✓</span>');if(!on&&bd)bd.remove();
