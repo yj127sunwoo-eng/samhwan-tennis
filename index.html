@@ -175,7 +175,8 @@ td.nm{text-align:left;white-space:nowrap}
 .stbl td.nm div{gap:5px}
 .stbl td.nm .gt{margin-left:-1px}
 @media(max-width:370px){.stbl td.nm .av{display:none}}
-@media(max-width:395px){.stbl td.nm .av{width:30px;height:30px}.stbl td,.stbl th{padding-left:2px;padding-right:2px}.stbl{font-size:15px!important}.stbl th{font-size:13px!important}}
+@media(max-width:395px){.stbl td.nm .av{width:30px;height:30px}.stbl td,.stbl th{padding-left:2px;padding-right:2px}.stbl{font-size:15px!important}.stbl th{font-size:13px!important}
+.stbl td.nm .av{display:none!important}}
 td.nm div{display:flex;align-items:center;gap:8px}
 .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:44px}
 .bar i{display:block;height:100%;background:var(--court)}
@@ -249,6 +250,7 @@ nav a[aria-current=page]{color:var(--court)}
 .adjin{font-size:18px;line-height:1.55;margin:4px 0 12px;word-break:keep-all}
 .adjh{font-size:18px;margin:18px 0 8px}
 .adjr{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:12px 14px;margin:6px 0;font-size:17px;line-height:1.35;word-break:keep-all}
+.adjx .adjr{border:1px solid var(--line);margin:8px 0}.adjr span{color:var(--sub);font-size:14px}
 .adjr.h{background:#fff6dc}.adjr.g{background:#e7f6ec}
 .adje{font-size:24px}.adjt{flex:1}.adjv{font-size:20px;white-space:nowrap}
 .adjs{color:var(--sub);font-size:15px;margin:8px 2px;word-break:keep-all}
@@ -432,7 +434,7 @@ function makeMock(){ // 파일로 열었을 때만 쓰는 미리보기용 저장
   return{collection:()=>({onSnapshot(o,f){if(typeof o==='function')f=o;subs.push(f);setTimeout(emit,50);return()=>{}},doc:id=>({id:id||Math.random().toString(36).slice(2),async set(v){store.set(this.id,v);emit()},async delete(){store.delete(this.id);emit()}})}),_seed(arr){arr.forEach((v,i)=>store.set('s'+i,v));emit()}};
 }
 let col=()=>db.collection('matches');
-const CFG=window.TENNIS_CONFIG||{};const APPV='96';
+const CFG=window.TENNIS_CONFIG||{};const APPV='97';
 let isAdmin=false;try{isAdmin=localStorage.getItem('adm')==='d9f8fbec4dfb8708'}catch(e){}
 const PWH='e153cedda0fde545c6a536ab1c48e51fef7803efab0e1ac75e07af2af50e4c37';let pwOk=false;try{pwOk=localStorage.getItem('pwok')===PWH.slice(0,16)}catch(e){}
 const ADMH='d9f8fbec4dfb8708a3c72047f93b970d5bd9046091fc02603eeb5aeb3e66a46b';
@@ -489,15 +491,15 @@ function listen(){
 /* ---------- 통계 계산 ---------- */
 function statsFor(list){
   const P={},pairs={};
-  const g=n=>P[n]||(P[n]={n,gp:0,w:0,l:0,d:0,adj:0,half:0,h5:0,h75:0,soft:0,gf:0,ga:0,W:0,E:0,GW:0,GE:0,rec:0});
+  const g=n=>P[n]||(P[n]={n,gp:0,w:0,l:0,d:0,adj:0,ad:0,half:0,h5:0,h75:0,soft:0,gf:0,ga:0,W:0,E:0,GW:0,GE:0,rec:0});
   for(const m of list){
     const res=m.sa>m.sb?1:m.sa<m.sb?-1:0;
     for(const[t,mine,their,r,o]of[[m.a,m.sa,m.sb,res,m.b],[m.b,m.sb,m.sa,-res,m.a]]){const isA=x=>GRADE[x]==='A',tough=o.some(isA)&&!t.some(isA);
-      for(const n of t){if(n===ANON)continue;const p=g(n);p.gp++;r>0?p.w++:r<0?p.l++:p.d++;const pt=t.find(x=>x!==n);if(r>0){if(isA(pt)&&!isA(n)){const v=o.some(isA)?0.75:0.5;p.adj+=v;p.half++;if(v===0.5)p.h5++;else p.h75++}else p.adj+=1}else if(r===0)p.adj+=0.5;else if(tough){p.adj+=0.25;p.soft++}p.gf+=mine;p.ga+=their;const s=m.stats[n];if(s){p.W+=s.w;p.E+=s.e;p.GW+=s.gw;p.GE+=s.ge;p.rec++}}
+      for(const n of t){if(n===ANON)continue;const p=g(n);p.gp++;r>0?p.w++:r<0?p.l++:p.d++;const pt=t.find(x=>x!==n);const df=r>0&&isA(pt)&&!isA(n)?(o.some(isA)?0.75:0.5):r<0&&tough?0.5:1;p.ad+=(mine-their)*df;if(r>0){if(isA(pt)&&!isA(n)){const v=o.some(isA)?0.75:0.5;p.adj+=v;p.half++;if(v===0.5)p.h5++;else p.h75++}else p.adj+=1}else if(r===0)p.adj+=0.5;else if(tough){p.adj+=0.25;p.soft++}p.gf+=mine;p.ga+=their;const s=m.stats[n];if(s){p.W+=s.w;p.E+=s.e;p.GW+=s.gw;p.GE+=s.ge;p.rec++}}
       if(t.includes(ANON))continue;const k=[...t].sort().join('·');const q=pairs[k]||(pairs[k]={k,t:[...t].sort(),gp:0,w:0});q.gp++;if(r>0)q.w++;else if(r===0)q.w+=0.5;
     }
   }
-  const arr=Object.values(P).map(p=>({...p,rate:p.gp?(p.w+p.d*0.5)/p.gp:0,arate:p.gp?p.adj/p.gp:0,diff:p.gf-p.ga}));
+  const arr=Object.values(P).map(p=>({...p,rate:p.gp?(p.w+p.d*0.5)/p.gp:0,arate:p.gp?p.adj/p.gp:0,diff:p.gf-p.ga,adiff:Math.round(p.ad*10)/10}));
   return{players:arr,pairs:Object.values(pairs)};
 }
 
@@ -535,6 +537,12 @@ function adjSheet(){if(!adjOpen)return '';const As=Object.keys(GRADE).filter(n=>
   <div class="adjx">4경기를 쳤다면<br>🌟 0.5 + 🎾 1 + 💪 0.25 + 😅 0 = <b>1.75승</b><br>1.75 ÷ 4경기 = <b class="big">보정승률 44%</b><br><span>(그냥 승률은 2승 2패라 50%)</span></div>
   <h3 class="adjh">A그룹은 누구예요?</h3>
   <div class="adjx">매달 1일, <b>지난달 승률 TOP5</b>가 A그룹이 돼요.<br><span>${gmLabel()}</span><div class="adja">${As.length?As.map(n=>`<span>${av(n)}${esc(n)}</span>`).join(''):'이번 달은 A그룹이 없어요'}</div></div>
+  <h3 class="adjh">➕ 득실(보정)은요?</h3>
+  <div class="adjx">득실은 <b>딴 게임 − 잃은 게임</b>이에요.<br>보정 득실은 위와 같은 생각으로 계산해요.
+  ${R('🌟','A그룹 짝꿍과 함께 이기면<br><span>6:2 → +4 대신</span>','+2','h')}
+  ${R('🌟','상대 팀에도 A그룹이 있으면<br><span>6:2 → +4 대신</span>','+3','h')}
+  ${R('💪','A그룹 없이 A그룹 팀에 지면<br><span>2:6 → −4 대신</span>','−2','g')}
+  <span>그 밖의 경기는 그대로예요.</span></div>
   <p class="adjs">5경기 이상 친 회원만 정식 순위에 올라요.</p>
   </div></div>`}
 function teamCard(){return `<button class="imgbtn tmbtn" id="tmOpen" style="margin-top:10px">🤝 게임 전 팀짜기 도우미</button>`}
@@ -601,12 +609,12 @@ V.home=()=>{
   const cm=ym(today()),list=boardAll?matches:matches.filter(m=>ym(m.date)===cm),st=statsFor(list).players;
   const eligible=st.filter(p=>p.gp>=MINGP);
   const byRate=[...eligible].sort((a,b)=>b.arate-a.arate||b.rate-a.rate||b.gp-a.gp||b.diff-a.diff).slice(0,5);
-  const byDiff=[...eligible].sort((a,b)=>b.diff-a.diff||b.rate-a.rate||b.gp-a.gp).slice(0,5);
+  const byDiff=[...eligible].sort((a,b)=>b.adiff-a.adiff||b.diff-a.diff||b.gp-a.gp).slice(0,5);
   const row=(r,i,v)=>`<div class="hrow" data-pl="${esc(r.n)}"><span class="hk">${i+1}</span>${av(r.n)}<div class="ht"><div class="hn">${esc(r.n)}</div><div class="hv num">${v}</div></div></div>`;
   const box=(cls,label,arr,f)=>`<div class="hbox ${cls}"><span class="hrib">${label}</span>${arr.length?arr.map((r,i)=>row(r,i,f(r))).join(''):`<div class="hempty">${ready?'아직 '+MINGP+'경기 이상인 회원이 없어요':'불러오는 중…'}</div>`}</div>`;
   return installCard()+`<div class="htabs"><button data-board="1" aria-pressed="${boardAll}">전체 기간</button><button data-board="0" aria-pressed="${!boardAll}">이번 달</button></div>
   <p class="hsum">${boardAll?'전체 기간':ymLabel(cm)} · 경기 ${list.length}개</p>
-  <div class="hcols">${box('y','🏆 승률<small class="hb">(보정)</small> TOP5',byRate,r=>pct(r.arate))}${box('m','➕ 득실 TOP5',byDiff,r=>(r.diff>0?'+':'')+r.diff)}</div>
+  <div class="hcols">${box('y','🏆 승률<small class="hb">(보정)</small> TOP5',byRate,r=>pct(r.arate))}${box('m','➕ 득실<small class="hb">(보정)</small> TOP5',byDiff,r=>(r.adiff>0?'+':'')+r.adiff)}</div>
   <p class="hnote">선택한 기간에 ${MINGP}경기 이상 뛴 회원만 순위에 올라요</p>
   <button class="adjq" id="adjOpen">❓ 보정승률이 뭐예요?</button>
   <button class="imgbtn" id="allrank">📊 전체 순위표 보기</button>
@@ -662,7 +670,7 @@ function barChart(id,data){ // data:[{l,v}]
 V.stats=()=>{
   const list=statAll?matches:matches.filter(m=>ym(m.date)===statMonth);
   const{players,pairs}=statsFor(list);
-  const keys={rate:'승률',arate:'보정승률',gp:'경기',diff:'득실'};const isRate=sortKey==='rate'||sortKey==='arate';
+  const keys={rate:'승률',arate:'보정승률',gp:'경기',diff:'득실',adiff:'보정득실'};const isRate=sortKey==='rate'||sortKey==='arate';
   const cmp=(a,b)=>(b[sortKey]-a[sortKey])||(b.gp-a.gp)||(b.diff-a.diff);const mg=minFor(players);const sorted=isRate?[...players.filter(p=>p.gp>=mg).sort(cmp),...players.filter(p=>p.gp<mg).sort(cmp)]:[...players].sort(cmp);
   const hasRec=false;
   const bp=pairs.filter(p=>p.gp>=2).sort((a,b)=>b.w/b.gp-a.w/a.gp||b.gp-a.gp).slice(0,5);
@@ -674,9 +682,9 @@ V.stats=()=>{
   <div class="card"><div class="chips" style="margin-top:0"><div class="chip"><b class="num">${list.length}</b><span>경기</span></div><div class="chip"><b class="num">${players.length}</b><span>참여인원</span></div><div class="chip"><b class="num">${list.reduce((s,m)=>s+m.sa+m.sb,0)}</b><span>총 게임</span></div><div class="chip"><b class="num">${list.length?(list.reduce((s,m)=>s+m.sa+m.sb,0)/list.length).toFixed(1):'–'}</b><span>경기당 게임</span></div></div></div>
   <h3 id="rankh">회원 순위</h3>
   <div class="seg" role="group" aria-label="정렬">${Object.entries(keys).map(([k,l])=>`<button data-sort="${k}" aria-pressed="${sortKey===k}">${l}순</button>`).join('')}</div>
-  ${isRate&&players.length&&!mg?`<p class="muted" style="margin:10px 2px 0">아직 ${MINGP}경기 이상 한 회원이 없어 모두 표시해요. ${MINGP}경기 이상이 생기면 그 회원들만 순위에 올라요.</p>`:''}<div class="card scroll" style="margin-top:10px">${players.length?`<table class="stbl"><thead><tr><th>#</th><th>이름</th><th>경기수</th><th>승-무-패</th><th>승률</th><th>보정</th><th>득실</th>${hasRec?'<th>W</th><th>E</th><th>W−E</th>':''}</tr></thead><tbody>
-  ${sorted.map((p,i)=>`${isRate&&p.gp<mg&&(i===0||sorted[i-1].gp>=mg)?`<tr><td colspan="7" style="text-align:left;color:var(--sub);font-size:14px;padding-top:16px">${MINGP}경기 미만 (승률 순위 제외)</td></tr>`:''}<tr${isRate&&p.gp<mg?' style="opacity:.6"':''}><td class="num">${isRate&&p.gp<mg?'–':i+1}</td><td class="nm"><div data-pl="${esc(p.n)}" style="cursor:pointer">${av(p.n,'sm')}<span style="text-decoration:underline;text-underline-offset:3px">${esc(p.n)}</span>${gtag(p.n)}</div></td><td class="num">${p.gp}</td><td class="num">${p.w}-${p.d}-${p.l}</td><td><div style="display:flex;align-items:center;gap:6px;justify-content:flex-end"><span class="num">${pct(p.rate)}</span><div class="bar hide-s"><i style="width:${Math.round(p.rate*100)}%"></i></div></div></td><td class="num" style="color:var(--win);font-weight:900">${pct(p.arate)}</td><td class="num" style="color:${p.diff>0?'var(--win)':p.diff<0?'var(--lose)':'inherit'}">${p.diff>0?'+':''}${p.diff}</td>${hasRec?(p.rec?`<td class="num">${p.W}</td><td class="num">${p.E}</td><td class="num">${p.W-p.E>0?'+':''}${p.W-p.E}</td>`:'<td>–</td><td>–</td><td>–</td>'):''}</tr>`).join('')}</tbody></table>`:'<div class="empty">이 기간에는 기록된 경기가 없어요.</div>'}</div>
-  <p class="muted" style="margin:8px 2px 0;font-size:14px">보정 승률: <b>A그룹 파트너</b>와 이기면 <b>0.5승</b>(상대 팀에도 A그룹이 있으면 <b>0.75승</b>), 우리 팀에 A그룹이 없이 <b>A그룹이 있는 팀</b>에 지면 <b>0.25승</b>. 무승부는 0.5승.<br>그룹은 <b>한 달에 한 번</b> 정해요. <b>지난달</b> 5경기 이상 한 회원 중 <b>승률 TOP5가 A그룹</b>, 나머지는 모두 B그룹이에요. <span style="white-space:nowrap">(${gmLabel()})</span></p>
+  ${isRate&&players.length&&!mg?`<p class="muted" style="margin:10px 2px 0">아직 ${MINGP}경기 이상 한 회원이 없어 모두 표시해요. ${MINGP}경기 이상이 생기면 그 회원들만 순위에 올라요.</p>`:''}<div class="card scroll" style="margin-top:10px">${players.length?`<table class="stbl"><thead><tr><th>#</th><th>이름</th><th>경기수</th><th>승-무-패</th><th>승률</th><th>보정</th><th>득실</th><th>보정<br>득실</th>${hasRec?'<th>W</th><th>E</th><th>W−E</th>':''}</tr></thead><tbody>
+  ${sorted.map((p,i)=>`${isRate&&p.gp<mg&&(i===0||sorted[i-1].gp>=mg)?`<tr><td colspan="8" style="text-align:left;color:var(--sub);font-size:14px;padding-top:16px">${MINGP}경기 미만 (승률 순위 제외)</td></tr>`:''}<tr${isRate&&p.gp<mg?' style="opacity:.6"':''}><td class="num">${isRate&&p.gp<mg?'–':i+1}</td><td class="nm"><div data-pl="${esc(p.n)}" style="cursor:pointer">${av(p.n,'sm')}<span style="text-decoration:underline;text-underline-offset:3px">${esc(p.n)}</span>${gtag(p.n)}</div></td><td class="num">${p.gp}</td><td class="num">${p.w}-${p.d}-${p.l}</td><td><div style="display:flex;align-items:center;gap:6px;justify-content:flex-end"><span class="num">${pct(p.rate)}</span><div class="bar hide-s"><i style="width:${Math.round(p.rate*100)}%"></i></div></div></td><td class="num" style="color:var(--win);font-weight:900">${pct(p.arate)}</td><td class="num" style="color:${p.diff>0?'var(--win)':p.diff<0?'var(--lose)':'inherit'}">${p.diff>0?'+':''}${p.diff}</td><td class="num" style="font-weight:900;color:${p.adiff>0?'var(--win)':p.adiff<0?'var(--lose)':'inherit'}">${p.adiff>0?'+':''}${p.adiff}</td>${hasRec?(p.rec?`<td class="num">${p.W}</td><td class="num">${p.E}</td><td class="num">${p.W-p.E>0?'+':''}${p.W-p.E}</td>`:'<td>–</td><td>–</td><td>–</td>'):''}</tr>`).join('')}</tbody></table>`:'<div class="empty">이 기간에는 기록된 경기가 없어요.</div>'}</div>
+  <p class="muted" style="margin:8px 2px 0;font-size:14px">보정 승률: <b>A그룹 파트너</b>와 이기면 <b>0.5승</b>(상대 팀에도 A그룹이 있으면 <b>0.75승</b>), 우리 팀에 A그룹이 없이 <b>A그룹이 있는 팀</b>에 지면 <b>0.25승</b>. 무승부는 0.5승.<br>보정 득실: A그룹 파트너와 이긴 경기는 점수 차이를 <b>절반</b>(상대 팀에도 A그룹이 있으면 <b>¾</b>), 우리 팀에 A그룹 없이 A그룹이 있는 팀에 진 경기는 잃은 점수 차이를 <b>절반</b>만 쳐요.<br>그룹은 <b>한 달에 한 번</b> 정해요. <b>지난달</b> 5경기 이상 한 회원 중 <b>승률 TOP5가 A그룹</b>, 나머지는 모두 B그룹이에요. <span style="white-space:nowrap">(${gmLabel()})</span></p>
   <h3>환상의 복식조 <span class="muted">· 2경기 이상</span></h3>
   <div class="card">${bp.length?bp.map(p=>`<div class="pair">${av(p.t[0],'sm')}${av(p.t[1],'sm')}<span class="n">${esc(p.t.join(' · '))}</span><span class="num" style="font-size:20px">${pct(p.w/p.gp)}</span><span class="muted">${p.gp}경기</span></div>`).join(''):'<div class="empty">같은 조로 2경기 이상 한 팀이 아직 없어요.</div>'}</div>
   <h3>최근 6개월 경기 수</h3><div class="card"><div class="fig"><svg id="trend" role="img" aria-label="월별 경기 수"></svg></div></div>`;
@@ -701,7 +709,7 @@ V.players=()=>{
     const partners=pairs.filter(q=>q.t.includes(n)).map(q=>({o:q.t.find(x=>x!==n),gp:q.gp,w:q.w})).sort((a,b)=>b.gp-a.gp).slice(0,5);
     const tr=monthsBack(6).map(m=>{const l=mine.filter(x=>ym(x.date)===m);const s=statsFor(l).players.find(x=>x.n===n);return{l:+m.slice(5)+'월',v:s?s.w:0}});
     barChart('ptrend',tr);
-    return head+`<div class="card"><div class="chips" style="margin-top:0"><div class="chip"><b class="num">${pct(p.rate)}</b><span>승률</span></div><div class="chip"><b class="num">${p.diff>0?'+':''}${p.diff}</b><span>게임 득실</span></div><div class="chip"><b class="num">${p.w}-${p.d}-${p.l}</b><span>승-무-패</span></div><div class="chip"><b class="num">${p.gp}</b><span>경기</span></div></div></div>
+    return head+`<div class="card"><div class="chips" style="margin-top:0"><div class="chip"><b class="num">${pct(p.rate)}</b><span>승률</span></div><div class="chip"><b class="num">${p.diff>0?'+':''}${p.diff}</b><span>게임 득실</span></div><div class="chip"><b class="num">${(p.adiff||0)>0?'+':''}${p.adiff||0}</b><span>보정 득실</span></div><div class="chip"><b class="num">${p.w}-${p.d}-${p.l}</b><span>승-무-패</span></div><div class="chip"><b class="num">${p.gp}</b><span>경기</span></div></div></div>
     <h3>함께한 파트너</h3><div class="card">${partners.length?partners.map(q=>`<div class="pair">${av(q.o,'sm')}<span class="n">${esc(q.o)}</span><span class="muted">${q.gp}경기</span><span class="num" style="font-size:20px">${pct(q.w/q.gp)}</span></div>`).join(''):'<div class="empty">아직 기록이 없어요.</div>'}</div>
     <h3>최근 6개월 승리 수</h3><div class="card"><div class="fig"><svg id="ptrend" role="img" aria-label="월별 승리 수"></svg></div></div>`;
   }
