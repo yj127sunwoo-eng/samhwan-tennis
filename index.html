@@ -390,7 +390,7 @@ nav a{font-size:14px}nav a svg{width:28px;height:28px}
 <script>
 {
 const MEMBERS=[["강성렬","p/01.jpg"],["공종웅","p/02.jpg"],["기노경","p/03.jpg"],["김명석","p/04.jpg"],["김상진","p/05.jpg"],["김영겸","p/06.jpg"],["문재주","p/07.jpg"],["박중천","p/09.jpg"],["박평환","p/08.jpg"],["서병화","p/10.jpg"],["선우영진","p/11.jpg"],["소정화","p/12.jpg"],["송기율","p/13.jpg"],["송미희","p/14.jpg"],["안오식","p/15.jpg"],["안희수","p/16.jpg"],["오재일","p/17.jpg"],["오중기","p/18.jpg"],["이운하","p/19.jpg"],["장명희","p/24.jpg"],["전우권","p/20.jpg"],["조휘민","p/21.jpg"],["최경철","p/22.jpg"],["허세만","p/23.jpg"]];
-const NOREC=['서병화'];const NR=n=>NOREC.includes(n);const ANON='회원',an=x=>NR(x)?ANON:x;const RECM=MEMBERS.filter(m=>!NR(m[0]));
+const NOREC=['서병화','박중천'];const NR=n=>NOREC.includes(n);const ANON='회원',an=x=>NR(x)?ANON:x;const RECM=MEMBERS.filter(m=>!NR(m[0]));
 const PHOTO=Object.fromEntries(MEMBERS);
 // 회원 그룹: 한 달에 한 번, 지난달 기록으로 정함. 지난달 5경기 이상 회원이 6명 이상이면 승률 TOP5가 A그룹, 나머지는 모두 B그룹.
 // 관리자가 직접 정한 그룹(_grades)은 정한 그달에만 적용되고, 다음 달 1일부터는 자동으로 돌아감.
@@ -432,7 +432,7 @@ function makeMock(){ // 파일로 열었을 때만 쓰는 미리보기용 저장
   return{collection:()=>({onSnapshot(o,f){if(typeof o==='function')f=o;subs.push(f);setTimeout(emit,50);return()=>{}},doc:id=>({id:id||Math.random().toString(36).slice(2),async set(v){store.set(this.id,v);emit()},async delete(){store.delete(this.id);emit()}})}),_seed(arr){arr.forEach((v,i)=>store.set('s'+i,v));emit()}};
 }
 let col=()=>db.collection('matches');
-const CFG=window.TENNIS_CONFIG||{};const APPV='95';
+const CFG=window.TENNIS_CONFIG||{};const APPV='96';
 let isAdmin=false;try{isAdmin=localStorage.getItem('adm')==='d9f8fbec4dfb8708'}catch(e){}
 const PWH='e153cedda0fde545c6a536ab1c48e51fef7803efab0e1ac75e07af2af50e4c37';let pwOk=false;try{pwOk=localStorage.getItem('pwok')===PWH.slice(0,16)}catch(e){}
 const ADMH='d9f8fbec4dfb8708a3c72047f93b970d5bd9046091fc02603eeb5aeb3e66a46b';
@@ -634,7 +634,7 @@ V.record=()=>{
   const stp=t=>`<div class="sclbl">게임 스코어</div><div class="step"><button data-sc="${t}+" aria-label="${t==='a'?1:2}팀 점수 올리기">＋</button><output class="num">${f['s'+t]}</output><button data-sc="${t}-" aria-label="${t==='a'?1:2}팀 점수 내리기">－</button></div>`;
   const four=[...f.a,...f.b].filter(Boolean);
   const others=[...new Set([...matches.flatMap(m=>[...m.a,...m.b]),...four])].filter(n=>!PHOTO[n]&&n!==ANON);
-  const pickBlock=`${f.act?`<p class="pickhint">${f.act[0]==='a'?1:2}팀 ${+f.act[1]+1}번 선수를 고르세요</p>`:''}${(()=>{const btn=n=>{const s=sel(n);return `<button class="pick ${s}${NR(n)?' norec':''}" data-pick="${esc(n)}" aria-pressed="${!!s}">${NR(n)?'<span class="nrl">이름 없이</span>':''}${s?`<span class="badge">${s==="a"?1:2}팀</span>`:''}${av(n)}<span>${esc(n)}</span>${gtag(n)?`<span class="gcorner">${gtag(n)}</span>`:''}</button>`};
+  const pickBlock=`${f.act?`<p class="pickhint">${f.act[0]==='a'?1:2}팀 ${+f.act[1]+1}번 선수를 고르세요</p>`:''}${(()=>{const btn=n=>{const s=sel(n);return `<button class="pick ${s}${NR(n)?' norec':''}" data-pick="${esc(n)}" aria-pressed="${!!s}">${NR(n)&&!s?'<span class="nrl">이름 없이</span>':''}${s?`<span class="badge">${s==="a"?1:2}팀</span>`:''}${av(n)}<span>${esc(n)}</span>${gtag(n)?`<span class="gcorner">${gtag(n)}</span>`:''}</button>`};
     const names=MEMBERS.map(m=>m[0]);const G={A:[],B:[],C:[]};names.forEach(n=>G[GRADE[n]||'B'].push(n));const split=hasGroups();
     const sec=(k,label,arr)=>arr.length?`<div class="grp g${k}"><b>${label}</b><span>${arr.length}명</span></div><div class="grid">${arr.map(btn).join('')}</div>`:'';
     return (split?sec('A','A그룹 · TOP5',G.A)+sec('B','B그룹',G.B):sec('B','B그룹 · 전체 회원',G.B)+`<p class="muted" style="margin:6px 2px 0;font-size:14px">매달 1일, 지난달 승률 TOP5가 A그룹이 돼요.</p>`)+(others.length?sec('G','게스트',others):'')})()}
