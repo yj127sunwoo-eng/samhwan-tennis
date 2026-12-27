@@ -215,6 +215,10 @@ nav a[aria-current=page]{color:var(--court)}
 .isteps li:before{content:counter(s);position:absolute;left:12px;top:10px;width:34px;height:34px;border-radius:50%;background:#0f2a5c;color:#d4e83a;font-weight:900;display:flex;align-items:center;justify-content:center}
 .iskip{margin-top:20px;background:none;border:0;color:var(--sub);font-size:17px;text-decoration:underline;padding:12px;cursor:pointer}
 .tmcard{margin-top:14px}
+.ktabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#dfe6f3;border-radius:14px;padding:5px;margin:4px 0 10px}
+.ktabs button{border:0;border-radius:10px;background:none;padding:11px 0;font-size:19px;font-weight:900;color:#5b6b86}
+.ktabs button[aria-pressed=true]{background:var(--court);color:#fff;box-shadow:0 2px 6px rgba(13,40,90,.25)}
+.ktag{display:inline-block;background:#ffe9c2;color:#8a5a00;border-radius:6px;padding:0 5px;font-size:11px;font-weight:800;margin-left:3px}
 .htabs{display:flex;background:var(--card);border-radius:16px;margin-top:4px;overflow:hidden;border:1px solid var(--line)}
 .htabs button{flex:1;border:0;background:none;padding:14px 0 11px;font-size:19px;font-weight:800;color:var(--sub);border-bottom:4px solid transparent}
 .htabs button[aria-pressed=true]{color:var(--court);border-bottom-color:var(--court)}
@@ -434,7 +438,7 @@ function makeMock(){ // 파일로 열었을 때만 쓰는 미리보기용 저장
   return{collection:()=>({onSnapshot(o,f){if(typeof o==='function')f=o;subs.push(f);setTimeout(emit,50);return()=>{}},doc:id=>({id:id||Math.random().toString(36).slice(2),async set(v){store.set(this.id,v);emit()},async delete(){store.delete(this.id);emit()}})}),_seed(arr){arr.forEach((v,i)=>store.set('s'+i,v));emit()}};
 }
 let col=()=>db.collection('matches');
-const CFG=window.TENNIS_CONFIG||{};const APPV='98';
+const CFG=window.TENNIS_CONFIG||{};const APPV='99';
 let isAdmin=false;try{isAdmin=localStorage.getItem('adm')==='d9f8fbec4dfb8708'}catch(e){}
 const PWH='e153cedda0fde545c6a536ab1c48e51fef7803efab0e1ac75e07af2af50e4c37';let pwOk=false;try{pwOk=localStorage.getItem('pwok')===PWH.slice(0,16)}catch(e){}
 const ADMH='d9f8fbec4dfb8708a3c72047f93b970d5bd9046091fc02603eeb5aeb3e66a46b';
@@ -481,7 +485,7 @@ function listen(){
   if(unsub)unsub();
   unsub=col().onSnapshot({includeMetadataChanges:true},snap=>{
     {const gd=snap.docs.find(d=>d.id==='_grades'&&d.exists);const raw=gd&&gd.data().g;MANUAL={};const gu=gd&&Date.parse(gd.data().updated);if(raw&&typeof raw==='object'&&gu>=new Date(monStr(0)+'T00:00:00').getTime())for(const[k,v]of Object.entries(raw))if(PHOTO[k]&&['A','B','C'].includes(v))MANUAL[k]=v==='A'?'A':'B'}
-    matches=snap.docs.filter(d=>d.exists).map(d=>clean(d.id,d.data()||{})).filter(m=>m.date&&m.a.length===2&&m.b.length===2).sort((x,y)=>(y.date+y.at).localeCompare(x.date+x.at));autoGrade(matches);
+    matches=snap.docs.filter(d=>d.exists).map(d=>clean(d.id,d.data()||{})).filter(m=>m.date&&((m.a.length===2&&m.b.length===2)||(m.a.length===1&&m.b.length===1))).map(m=>(m.s=m.a.length===1,m)).sort((x,y)=>(y.date+y.at).localeCompare(x.date+x.at));autoGrade(DBL());
     clearTimeout(timer);ready=true;setStatus(snap.metadata.fromCache?`오프라인 · 경기 ${matches.length}개`:`경기 ${matches.length}개`);
     render();
   },err=>{clearTimeout(timer);
@@ -504,15 +508,19 @@ function statsFor(list){
 }
 
 /* ---------- 화면 ---------- */
-let pTab='act';let me='';try{me=localStorage.getItem('me')||''}catch(e){}let meOpen=false,meThenSave=false;let playAll=false;let boardAll=true;try{boardAll=localStorage.getItem('boardMode')!=='month'}catch(e){}
+let pTab='act';let me='';try{me=localStorage.getItem('me')||''}catch(e){}let meOpen=false,meThenSave=false;let playAll=false;let kindS=false;try{kindS=localStorage.getItem('kindMode')==='s'}catch(e){}
+/* 복식/단식(2026-12-27). 단식은 a·b에 1명씩 저장. 보정승률·보정득실·그룹은 복식만 */
+const DBL=()=>matches.filter(m=>!m.s),KIND=l=>l.filter(m=>!!m.s===kindS),KL=()=>kindS?'단식':'복식';
+const ktabs=()=>`<div class="ktabs"><button data-kind="d" aria-pressed="${!kindS}">👥 복식</button><button data-kind="s" aria-pressed="${kindS}">👤 단식</button></div>`;
+let boardAll=true;try{boardAll=localStorage.getItem('boardMode')!=='month'}catch(e){}
 let view='home',form=null,statMonth=ym(today()),statAll=false,sortKey='arate',playerSel=null;
 const V={};
 function matchRow(m,actions){
   const wa=m.sa>m.sb,wb=m.sb>m.sa;
   const team=(t,w,r)=>`<div class="team ${r?'r':''} ${w?'w':''}">${t.map(n=>`<div class="p">${av(n,'sm')}<span>${esc(n)}</span></div>`).join('')}</div>`;
-  return `<div class="match">${team(m.a,wa)}<div class="score num"><span class="${wa?'wn':''}">${m.sa}</span> : <span class="${wb?'wn':''}">${m.sb}</span><small>${esc(m.date.slice(5).replace('-','.'))}</small>${m.by&&!(actions&&isAdmin)?`<i class="mby"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.2 2.3l2.5 2.5-7.6 7.6-3.3.8.8-3.3z" fill="#f2b632" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M9.6 3.9l2.5 2.5" stroke="currentColor" stroke-width="1.1"/><path d="M3.6 11.6l.8.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>${esc(m.by)}</i>`:''}</div>${team(m.b,wb,1)}${actions&&canWrite&&isAdmin?`<div class="mact"><span class="mbyA">✍️ 기록: <b>${m.by?esc(m.by):'모름'}</b>${m.editedBy?` · 수정: ${esc(m.editedBy)}`:''}</span><button class="mini" data-edit="${esc(m.id)}">수정</button><button class="mini danger" data-del="${esc(m.id)}">삭제</button></div>`:''}</div>`;
+  return `<div class="match">${team(m.a,wa)}<div class="score num"><span class="${wa?'wn':''}">${m.sa}</span> : <span class="${wb?'wn':''}">${m.sb}</span><small>${esc(m.date.slice(5).replace('-','.'))}${m.s?'<i class="ktag">단식</i>':''}</small>${m.by&&!(actions&&isAdmin)?`<i class="mby"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.2 2.3l2.5 2.5-7.6 7.6-3.3.8.8-3.3z" fill="#f2b632" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M9.6 3.9l2.5 2.5" stroke="currentColor" stroke-width="1.1"/><path d="M3.6 11.6l.8.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>${esc(m.by)}</i>`:''}</div>${team(m.b,wb,1)}${actions&&canWrite&&isAdmin?`<div class="mact"><span class="mbyA">✍️ 기록: <b>${m.by?esc(m.by):'모름'}</b>${m.editedBy?` · 수정: ${esc(m.editedBy)}`:''}</span><button class="mini" data-edit="${esc(m.id)}">수정</button><button class="mini danger" data-del="${esc(m.id)}">삭제</button></div>`:''}</div>`;
 }
-function rateOf(){const P=Object.fromEntries(statsFor(matches).players.map(x=>[x.n,x]));return n=>{const x=P[n];return x?(x.w+1)/(x.gp+2):0.5}}
+function rateOf(){const P=Object.fromEntries(statsFor(DBL()).players.map(x=>[x.n,x]));return n=>{const x=P[n];return x?(x.w+1)/(x.gp+2):0.5}}
 function splitBalance(all){const r=rateOf();const g=n=>({A:3,B:2,C:1})[GRADE[n]||'B']||2;const [p0,p1,p2,p3]=all;
   const opts=[[[p0,p1],[p2,p3]],[[p0,p2],[p1,p3]],[[p0,p3],[p1,p2]]].map(([A,B])=>({A,B,dg:Math.abs(g(A[0])+g(A[1])-g(B[0])-g(B[1])),dr:Math.abs(r(A[0])+r(A[1])-r(B[0])-r(B[1]))}));
   const bg=Math.min(...opts.map(o=>o.dg));const o1=opts.filter(o=>o.dg===bg);const br=Math.min(...o1.map(o=>o.dr));const pick=o1.filter(o=>o.dr-br<1e-9);return pick[Math.floor(Math.random()*pick.length)]}
@@ -606,22 +614,22 @@ function installScreen(){
 V.home=()=>{
   if(!noticeOk)return noticeScreen();
   if(!IS_STANDALONE&&!instSeen)return installScreen();
-  const cm=ym(today()),list=boardAll?matches:matches.filter(m=>ym(m.date)===cm),st=statsFor(list).players;
+  const cm=ym(today()),list=KIND(boardAll?matches:matches.filter(m=>ym(m.date)===cm)),st=statsFor(list).players;
   const eligible=st.filter(p=>p.gp>=MINGP);
-  const byRate=[...eligible].sort((a,b)=>b.arate-a.arate||b.rate-a.rate||b.gp-a.gp||b.diff-a.diff).slice(0,5);
-  const byDiff=[...eligible].sort((a,b)=>b.adiff-a.adiff||b.diff-a.diff||b.gp-a.gp).slice(0,5);
+  const byRate=[...eligible].sort((a,b)=>(kindS?0:b.arate-a.arate)||b.rate-a.rate||b.gp-a.gp||b.diff-a.diff).slice(0,5);
+  const byDiff=[...eligible].sort((a,b)=>(kindS?0:b.adiff-a.adiff)||b.diff-a.diff||b.gp-a.gp).slice(0,5);
   const row=(r,i,v)=>`<div class="hrow" data-pl="${esc(r.n)}"><span class="hk">${i+1}</span>${av(r.n)}<div class="ht"><div class="hn">${esc(r.n)}</div><div class="hv num">${v}</div></div></div>`;
   const box=(cls,label,arr,f)=>`<div class="hbox ${cls}"><span class="hrib">${label}</span>${arr.length?arr.map((r,i)=>row(r,i,f(r))).join(''):`<div class="hempty">${ready?'아직 '+MINGP+'경기 이상인 회원이 없어요':'불러오는 중…'}</div>`}</div>`;
-  return installCard()+`<div class="htabs"><button data-board="1" aria-pressed="${boardAll}">전체 기간</button><button data-board="0" aria-pressed="${!boardAll}">이번 달</button></div>
-  <p class="hsum">${boardAll?'전체 기간':ymLabel(cm)} · 경기 ${list.length}개</p>
-  <div class="hcols">${box('y','🏆 승률<small class="hb">(보정)</small> TOP5',byRate,r=>pct(r.arate))}${box('m','➕ 득실<small class="hb">(보정)</small> TOP5',byDiff,r=>(r.adiff>0?'+':'')+r.adiff)}</div>
+  return installCard()+ktabs()+`<div class="htabs"><button data-board="1" aria-pressed="${boardAll}">전체 기간</button><button data-board="0" aria-pressed="${!boardAll}">이번 달</button></div>
+  <p class="hsum">${KL()} · ${boardAll?'전체 기간':ymLabel(cm)} · 경기 ${list.length}개</p>
+  <div class="hcols">${kindS?box('y','🏆 승률 TOP5',byRate,r=>pct(r.rate))+box('m','➕ 득실 TOP5',byDiff,r=>(r.diff>0?'+':'')+r.diff):box('y','🏆 승률<small class="hb">(보정)</small> TOP5',byRate,r=>pct(r.arate))+box('m','➕ 득실<small class="hb">(보정)</small> TOP5',byDiff,r=>(r.adiff>0?'+':'')+r.adiff)}</div>
   <p class="hnote">선택한 기간에 ${MINGP}경기 이상 뛴 회원만 순위에 올라요</p>
-  <button class="adjq" id="adjOpen">❓ 보정승률이 뭐예요?</button>
+  ${kindS?'':'<button class="adjq" id="adjOpen">❓ 보정승률이 뭐예요?</button>'}
   <button class="imgbtn" id="allrank">📊 전체 순위표 보기</button>
   ${teamCard()}${adjSheet()}
   ${teamSheet()}
 
-  <div style="display:flex;align-items:baseline;justify-content:space-between"><h2>최근 경기</h2>${matches.length?`<a href="#history" style="color:var(--win);font-weight:700;font-size:15px">${isAdmin?'전체 기록 · 수정 ›':'전체 기록 ›'}</a>`:''}</div><div class="card">${!ready?'<div class="empty">기록을 불러오는 중…</div>':matches.length?matches.slice(0,8).map(m=>matchRow(m,0)).join(''):'<div class="empty">아직 기록된 경기가 없어요.<br>첫 경기를 기록해 보세요.</div>'}</div>
+  <div style="display:flex;align-items:baseline;justify-content:space-between"><h2>최근 경기</h2>${matches.length?`<a href="#history" style="color:var(--win);font-weight:700;font-size:15px">${isAdmin?'전체 기록 · 수정 ›':'전체 기록 ›'}</a>`:''}</div><div class="card">${!ready?'<div class="empty">기록을 불러오는 중…</div>':KIND(matches).length?KIND(matches).slice(0,8).map(m=>matchRow(m,0)).join(''):`<div class="empty">아직 기록된 ${KL()} 경기가 없어요.<br>첫 경기를 기록해 보세요.</div>`}</div>
   ${st.length?(()=>{const G={};st.forEach(p=>(G[p.gp]=G[p.gp]||[]).push(p.n));const ks=Object.keys(G).map(Number).sort((a,b)=>b-a);return `<div class="hbox hplay"><span class="hrib">🏃 출전 경기수</span>${ks.map((k,i)=>`<div class="gcnt${i===0?' top':''}"><b class="num">${k}경기</b><div class="gnames">${G[k].sort((a,b)=>a.localeCompare(b,'ko')).map(n=>`<span data-pl="${esc(n)}">${esc(n)}</span>`).join('')}</div></div>`).join('')}</div>`})():''}`;
 };
 V.history=()=>{
@@ -631,10 +639,10 @@ V.history=()=>{
 };
 function meSheet(){if(!meOpen)return '';const f=form;const btn=n=>`<button class="pick ${n===me?'a':''}" data-me="${esc(n)}">${n===me?'<span class="badge">✓</span>':''}${av(n)}<span>${esc(n)}</span></button>`;
   return `<div class="sheetbg" data-meclose="1"></div><div class="sheet big still" role="dialog" aria-label="기록하는 사람"><div class="shead"><b>✍️ 기록하는 사람을 골라 주세요</b><button class="sx" data-meclose="1">✕ 닫기</button></div>
-  <div class="sbody"><div class="msum"><span>${esc(f.a.join(' · '))}</span><b class="num">${f.sa} : ${f.sb}</b><span>${esc(f.b.join(' · '))}</span></div>
+  <div class="sbody"><div class="msum"><span>${esc(f.a.filter(Boolean).join(' · '))}</span><b class="num">${f.sa} : ${f.sb}</b><span>${esc(f.b.filter(Boolean).join(' · '))}</span></div>
   <div class="grid">${RECM.map(m=>btn(m[0])).join('')}</div></div>
   <div class="mfoot"><div class="mwho" id="mwho">${me?`✍️ <b>${esc(me)}</b> 님이 기록해요`:'위에서 이름을 눌러 주세요'}</div><button class="cta" id="meSave" ${me?'':'disabled'}>✅ 경기결과 저장</button></div></div>`}
-function newForm(m){return m?{id:m.id,date:m.date,a:[m.a[0]||'',m.a[1]||''],b:[m.b[0]||'',m.b[1]||''],act:null,sa:m.sa,sb:m.sb,note:m.note,stats:JSON.parse(JSON.stringify(m.stats)),open:Object.keys(m.stats).length>0,at:m.at,by:m.by}:{id:null,date:today(),a:['',''],b:['',''],act:'a0',sa:0,sb:0,note:'',stats:{},open:false}}
+function newForm(m){return m?{id:m.id,s:!!m.s,date:m.date,a:[m.a[0]||'',m.a[1]||''],b:[m.b[0]||'',m.b[1]||''],act:null,sa:m.sa,sb:m.sb,note:m.note,stats:JSON.parse(JSON.stringify(m.stats)),open:Object.keys(m.stats).length>0,at:m.at,by:m.by}:{id:null,s:kindS,date:today(),a:['',''],b:['',''],act:'a0',sa:0,sb:0,note:'',stats:{},open:false}}
 V.record=()=>{
   if(!form)form=newForm();
   const f=form,sel=n=>f.a.includes(n)?'a':f.b.includes(n)?'b':'';
@@ -642,18 +650,18 @@ V.record=()=>{
   const stp=t=>`<div class="sclbl">게임 스코어</div><div class="step"><button data-sc="${t}+" aria-label="${t==='a'?1:2}팀 점수 올리기">＋</button><output class="num">${f['s'+t]}</output><button data-sc="${t}-" aria-label="${t==='a'?1:2}팀 점수 내리기">－</button></div>`;
   const four=[...f.a,...f.b].filter(Boolean);
   const others=[...new Set([...matches.flatMap(m=>[...m.a,...m.b]),...four])].filter(n=>!PHOTO[n]&&n!==ANON);
-  const pickBlock=`${f.act?`<p class="pickhint">${f.act[0]==='a'?1:2}팀 ${+f.act[1]+1}번 선수를 고르세요</p>`:''}${(()=>{const btn=n=>{const s=sel(n);return `<button class="pick ${s}${NR(n)?' norec':''}" data-pick="${esc(n)}" aria-pressed="${!!s}">${NR(n)&&!s?'<span class="nrl">이름 없이</span>':''}${s?`<span class="badge">${s==="a"?1:2}팀</span>`:''}${av(n)}<span>${esc(n)}</span>${gtag(n)?`<span class="gcorner">${gtag(n)}</span>`:''}</button>`};
+  const pickBlock=`${f.act?`<p class="pickhint">${f.act[0]==='a'?1:2}팀 ${f.s?'':+f.act[1]+1+'번 '}선수를 고르세요</p>`:''}${(()=>{const btn=n=>{const s=sel(n);return `<button class="pick ${s}${NR(n)?' norec':''}" data-pick="${esc(n)}" aria-pressed="${!!s}">${NR(n)&&!s?'<span class="nrl">이름 없이</span>':''}${s?`<span class="badge">${s==="a"?1:2}팀</span>`:''}${av(n)}<span>${esc(n)}</span>${gtag(n)?`<span class="gcorner">${gtag(n)}</span>`:''}</button>`};
     const names=MEMBERS.map(m=>m[0]);const G={A:[],B:[],C:[]};names.forEach(n=>G[GRADE[n]||'B'].push(n));const split=hasGroups();
     const sec=(k,label,arr)=>arr.length?`<div class="grp g${k}"><b>${label}</b><span>${arr.length}명</span></div><div class="grid">${arr.map(btn).join('')}</div>`:'';
     return (split?sec('A','A그룹 · TOP5',G.A)+sec('B','B그룹',G.B):sec('B','B그룹 · 전체 회원',G.B)+`<p class="muted" style="margin:6px 2px 0;font-size:14px">매달 1일, 지난달 승률 TOP5가 A그룹이 돼요.</p>`)+(others.length?sec('G','게스트',others):'')})()}
   <div style="display:flex;gap:8px;margin-top:10px"><input type="text" id="guest" placeholder="게스트 이름 추가" maxlength="10"><button class="mini" id="addG" style="min-height:46px;white-space:nowrap">추가</button></div>`;
-  const mini=t=>`<div class="mside ${t}"><b>${t==='a'?'🔵 1팀':'🟠 2팀'}</b>${[0,1].map(i=>`<span class="${f.act===t+i?'on':''}">${esc(f[t][i]||'빈 칸')}</span>`).join('')}</div>`;
-  const sheet=f.sheet?`<div class="sheetbg" data-sclose="1"></div><div class="sheet" role="dialog" aria-label="선수 고르기"><div class="shead"><b>${f.act?`${f.act[0]==='a'?'🔵 1팀':'🟠 2팀'} ${+f.act[1]+1}번 선수를 고르세요`:'선수를 고르세요'}</b><button class="sx" data-sclose="1" aria-label="닫기">✕ 닫기</button></div><div class="smini">${mini('a')}${mini('b')}</div><div class="sbody">${pickBlock}</div></div>`:'';
-  return sheet+meSheet()+`<h2>${f.id?'경기 수정':'경기 기록'}</h2>${f.id?`<p class="muted" style="margin:-6px 2px 8px;font-size:14px">✍️ 처음 기록: <b>${f.by?esc(f.by):'모름'}</b></p>`:''}
+  const mini=t=>`<div class="mside ${t}"><b>${t==='a'?'🔵 1팀':'🟠 2팀'}</b>${(f.s?[0]:[0,1]).map(i=>`<span class="${f.act===t+i?'on':''}">${esc(f[t][i]||'빈 칸')}</span>`).join('')}</div>`;
+  const sheet=f.sheet?`<div class="sheetbg" data-sclose="1"></div><div class="sheet" role="dialog" aria-label="선수 고르기"><div class="shead"><b>${f.act?`${f.act[0]==='a'?'🔵 1팀':'🟠 2팀'} ${f.s?'':+f.act[1]+1+'번 '}선수를 고르세요`:'선수를 고르세요'}</b><button class="sx" data-sclose="1" aria-label="닫기">✕ 닫기</button></div><div class="smini">${mini('a')}${mini('b')}</div><div class="sbody">${pickBlock}</div></div>`:'';
+  return sheet+meSheet()+`<h2>${f.id?'경기 수정':'경기 기록'}</h2>${f.id?'':`<div class="ktabs"><button data-fkind="d" aria-pressed="${!f.s}">👥 복식</button><button data-fkind="s" aria-pressed="${f.s}">👤 단식</button></div>`}${f.id?`<p class="muted" style="margin:-6px 2px 8px;font-size:14px">✍️ 처음 기록: <b>${f.by?esc(f.by):'모름'}</b></p>`:''}
   <label class="f" for="fd">날짜</label><input type="date" id="fd" value="${esc(f.date)}">
   <label class="f">선수와 스코어 <span class="muted">· 빈 칸을 누르면 선수 명단이 떠요</span></label>
-  <div class="slots"><div class="side ${f.act&&f.act[0]==='a'?'on':''}"><span class="tag">🔵 1팀</span>${slot('a',0)}${slot('a',1)}${stp('a')}</div><div class="svs">VS</div>
-  <div class="side bt ${f.act&&f.act[0]==='b'?'on':''}"><span class="tag">🟠 2팀</span>${slot('b',0)}${slot('b',1)}${stp('b')}</div></div>
+  <div class="slots"><div class="side ${f.act&&f.act[0]==='a'?'on':''}"><span class="tag">🔵 1팀</span>${slot('a',0)}${f.s?'':slot('a',1)}${stp('a')}</div><div class="svs">VS</div>
+  <div class="side bt ${f.act&&f.act[0]==='b'?'on':''}"><span class="tag">🟠 2팀</span>${slot('b',0)}${f.s?'':slot('b',1)}${stp('b')}</div></div>
   <div class="err" id="ferr"></div>
   <button class="cta" id="save" ${canWrite?'':'disabled'}>${f.id?'수정 저장':'경기결과 저장'}</button>
   ${f.id?'<button class="mini" id="cancel" style="width:100%;margin-top:8px;min-height:46px">수정 취소</button>':''}
@@ -668,53 +676,53 @@ function barChart(id,data){ // data:[{l,v}]
     draw();new ResizeObserver(draw).observe(s)})
 }
 V.stats=()=>{
-  const list=statAll?matches:matches.filter(m=>ym(m.date)===statMonth);
+  const list=KIND(statAll?matches:matches.filter(m=>ym(m.date)===statMonth));
   const{players,pairs}=statsFor(list);
-  const keys={rate:'승률',arate:'보정승률',gp:'경기',diff:'득실',adiff:'보정득실'};const isRate=sortKey==='rate'||sortKey==='arate';
+  const keys=kindS?{rate:'승률',gp:'경기',diff:'득실'}:{rate:'승률',arate:'보정승률',gp:'경기',diff:'득실',adiff:'보정득실'};const isRate=sortKey==='rate'||sortKey==='arate';
   const cmp=(a,b)=>(b[sortKey]-a[sortKey])||(b.gp-a.gp)||(b.diff-a.diff);const mg=minFor(players);const sorted=isRate?[...players.filter(p=>p.gp>=mg).sort(cmp),...players.filter(p=>p.gp<mg).sort(cmp)]:[...players].sort(cmp);
   const hasRec=false;
-  const bp=pairs.filter(p=>p.gp>=2).sort((a,b)=>b.w/b.gp-a.w/a.gp||b.gp-a.gp).slice(0,5);
-  const trend=monthsBack(6).map(m=>({l:+m.slice(5)+'월',v:matches.filter(x=>ym(x.date)===m).length}));
+  const bp=kindS?[]:pairs.filter(p=>p.gp>=2).sort((a,b)=>b.w/b.gp-a.w/a.gp||b.gp-a.gp).slice(0,5);
+  const trend=monthsBack(6).map(m=>({l:+m.slice(5)+'월',v:KIND(matches).filter(x=>ym(x.date)===m).length}));
   barChart('trend',trend);
-  return `<h2>월별 통계</h2>
+  return ktabs()+`<h2>월별 통계 <span class="muted">· ${KL()}</span></h2>
   <div class="month"><button data-mo="-1" aria-label="이전 달" ${statAll?'disabled':''}>‹</button><div class="m num">${statAll?'전체 기간':ymLabel(statMonth)}</div><button data-mo="1" aria-label="다음 달" ${statAll?'disabled':''}>›</button></div>
   <div class="seg" style="margin-bottom:12px"><button data-all="0" aria-pressed="${!statAll}">월별</button><button data-all="1" aria-pressed="${statAll}">전체 기간</button></div>
   <div class="card"><div class="chips" style="margin-top:0"><div class="chip"><b class="num">${list.length}</b><span>경기</span></div><div class="chip"><b class="num">${players.length}</b><span>참여인원</span></div><div class="chip"><b class="num">${list.reduce((s,m)=>s+m.sa+m.sb,0)}</b><span>총 게임</span></div><div class="chip"><b class="num">${list.length?(list.reduce((s,m)=>s+m.sa+m.sb,0)/list.length).toFixed(1):'–'}</b><span>경기당 게임</span></div></div></div>
   <h3 id="rankh">회원 순위</h3>
   <div class="seg" role="group" aria-label="정렬">${Object.entries(keys).map(([k,l])=>`<button data-sort="${k}" aria-pressed="${sortKey===k}">${l}순</button>`).join('')}</div>
-  ${isRate&&players.length&&!mg?`<p class="muted" style="margin:10px 2px 0">아직 ${MINGP}경기 이상 한 회원이 없어 모두 표시해요. ${MINGP}경기 이상이 생기면 그 회원들만 순위에 올라요.</p>`:''}<div class="card scroll" style="margin-top:10px">${players.length?`<table class="stbl"><thead><tr><th>#</th><th>이름</th><th>경기수</th><th>승-무-패</th><th>승률</th><th>보정</th><th>득실</th><th>보정<br>득실</th>${hasRec?'<th>W</th><th>E</th><th>W−E</th>':''}</tr></thead><tbody>
-  ${sorted.map((p,i)=>`${isRate&&p.gp<mg&&(i===0||sorted[i-1].gp>=mg)?`<tr><td colspan="8" style="text-align:left;color:var(--sub);font-size:14px;padding-top:16px">${MINGP}경기 미만 (승률 순위 제외)</td></tr>`:''}<tr${isRate&&p.gp<mg?' style="opacity:.6"':''}><td class="num">${isRate&&p.gp<mg?'–':i+1}</td><td class="nm"><div data-pl="${esc(p.n)}" style="cursor:pointer">${av(p.n,'sm')}<span style="text-decoration:underline;text-underline-offset:3px">${esc(p.n)}</span>${gtag(p.n)}</div></td><td class="num">${p.gp}</td><td class="num">${p.w}-${p.d}-${p.l}</td><td><div style="display:flex;align-items:center;gap:6px;justify-content:flex-end"><span class="num">${pct(p.rate)}</span><div class="bar hide-s"><i style="width:${Math.round(p.rate*100)}%"></i></div></div></td><td class="num" style="color:var(--win);font-weight:900">${pct(p.arate)}</td><td class="num" style="color:${p.diff>0?'var(--win)':p.diff<0?'var(--lose)':'inherit'}">${p.diff>0?'+':''}${p.diff}</td><td class="num" style="font-weight:900;color:${p.adiff>0?'var(--win)':p.adiff<0?'var(--lose)':'inherit'}">${p.adiff>0?'+':''}${p.adiff}</td>${hasRec?(p.rec?`<td class="num">${p.W}</td><td class="num">${p.E}</td><td class="num">${p.W-p.E>0?'+':''}${p.W-p.E}</td>`:'<td>–</td><td>–</td><td>–</td>'):''}</tr>`).join('')}</tbody></table>`:'<div class="empty">이 기간에는 기록된 경기가 없어요.</div>'}</div>
-  <p class="muted" style="margin:8px 2px 0;font-size:14px">보정 승률: <b>A그룹 파트너</b>와 이기면 <b>0.5승</b>(상대 팀에도 A그룹이 있으면 <b>0.75승</b>), 우리 팀에 A그룹이 없이 <b>A그룹이 있는 팀</b>에 지면 <b>0.25승</b>. 무승부는 0.5승.<br>보정 득실: A그룹 파트너와 이긴 경기는 점수 차이를 <b>절반</b>(상대 팀에도 A그룹이 있으면 <b>¾</b>), 우리 팀에 A그룹 없이 A그룹이 있는 팀에 진 경기는 잃은 점수 차이를 <b>절반</b>만 쳐요.<br>그룹은 <b>한 달에 한 번</b> 정해요. <b>지난달</b> 5경기 이상 한 회원 중 <b>승률 TOP5가 A그룹</b>, 나머지는 모두 B그룹이에요. <span style="white-space:nowrap">(${gmLabel()})</span></p>
-  <h3>환상의 복식조 <span class="muted">· 2경기 이상</span></h3>
-  <div class="card">${bp.length?bp.map(p=>`<div class="pair">${av(p.t[0],'sm')}${av(p.t[1],'sm')}<span class="n">${esc(p.t.join(' · '))}</span><span class="num" style="font-size:20px">${pct(p.w/p.gp)}</span><span class="muted">${p.gp}경기</span></div>`).join(''):'<div class="empty">같은 조로 2경기 이상 한 팀이 아직 없어요.</div>'}</div>
+  ${isRate&&players.length&&!mg?`<p class="muted" style="margin:10px 2px 0">아직 ${MINGP}경기 이상 한 회원이 없어 모두 표시해요. ${MINGP}경기 이상이 생기면 그 회원들만 순위에 올라요.</p>`:''}<div class="card scroll" style="margin-top:10px">${players.length?`<table class="stbl"><thead><tr><th>#</th><th>이름</th><th>경기수</th><th>승-무-패</th><th>승률</th>${kindS?'':'<th>보정</th>'}<th>득실</th>${kindS?'':'<th>보정<br>득실</th>'}${hasRec?'<th>W</th><th>E</th><th>W−E</th>':''}</tr></thead><tbody>
+  ${sorted.map((p,i)=>`${isRate&&p.gp<mg&&(i===0||sorted[i-1].gp>=mg)?`<tr><td colspan="8" style="text-align:left;color:var(--sub);font-size:14px;padding-top:16px">${MINGP}경기 미만 (승률 순위 제외)</td></tr>`:''}<tr${isRate&&p.gp<mg?' style="opacity:.6"':''}><td class="num">${isRate&&p.gp<mg?'–':i+1}</td><td class="nm"><div data-pl="${esc(p.n)}" style="cursor:pointer">${av(p.n,'sm')}<span style="text-decoration:underline;text-underline-offset:3px">${esc(p.n)}</span>${gtag(p.n)}</div></td><td class="num">${p.gp}</td><td class="num">${p.w}-${p.d}-${p.l}</td><td><div style="display:flex;align-items:center;gap:6px;justify-content:flex-end"><span class="num">${pct(p.rate)}</span><div class="bar hide-s"><i style="width:${Math.round(p.rate*100)}%"></i></div></div></td>${kindS?'':`<td class="num" style="color:var(--win);font-weight:900">${pct(p.arate)}</td>`}<td class="num" style="color:${p.diff>0?'var(--win)':p.diff<0?'var(--lose)':'inherit'}">${p.diff>0?'+':''}${p.diff}</td>${kindS?'':`<td class="num" style="font-weight:900;color:${p.adiff>0?'var(--win)':p.adiff<0?'var(--lose)':'inherit'}">${p.adiff>0?'+':''}${p.adiff}</td>`}${hasRec?(p.rec?`<td class="num">${p.W}</td><td class="num">${p.E}</td><td class="num">${p.W-p.E>0?'+':''}${p.W-p.E}</td>`:'<td>–</td><td>–</td><td>–</td>'):''}</tr>`).join('')}</tbody></table>`:'<div class="empty">이 기간에는 기록된 경기가 없어요.</div>'}</div>
+  ${kindS?'':`<p class="muted" style="margin:8px 2px 0;font-size:14px">보정 승률: <b>A그룹 파트너</b>와 이기면 <b>0.5승</b>(상대 팀에도 A그룹이 있으면 <b>0.75승</b>), 우리 팀에 A그룹이 없이 <b>A그룹이 있는 팀</b>에 지면 <b>0.25승</b>. 무승부는 0.5승.<br>보정 득실: A그룹 파트너와 이긴 경기는 점수 차이를 <b>절반</b>(상대 팀에도 A그룹이 있으면 <b>¾</b>), 우리 팀에 A그룹 없이 A그룹이 있는 팀에 진 경기는 잃은 점수 차이를 <b>절반</b>만 쳐요.<br>그룹은 <b>한 달에 한 번</b> 정해요. <b>지난달</b> 5경기 이상 한 회원 중 <b>승률 TOP5가 A그룹</b>, 나머지는 모두 B그룹이에요. <span style="white-space:nowrap">(${gmLabel()})</span></p>`}
+  ${kindS?'':`<h3>환상의 복식조 <span class="muted">· 2경기 이상</span></h3>
+  <div class="card">${bp.length?bp.map(p=>`<div class="pair">${av(p.t[0],'sm')}${av(p.t[1],'sm')}<span class="n">${esc(p.t.join(' · '))}</span><span class="num" style="font-size:20px">${pct(p.w/p.gp)}</span><span class="muted">${p.gp}경기</span></div>`).join(''):'<div class="empty">같은 조로 2경기 이상 한 팀이 아직 없어요.</div>'}</div>`}
   <h3>최근 6개월 경기 수</h3><div class="card"><div class="fig"><svg id="trend" role="img" aria-label="월별 경기 수"></svg></div></div>`;
 };
 V.players=()=>{
   if(playerSel){
-    const n=playerSel,mine=matches.filter(m=>m.a.includes(n)||m.b.includes(n));const{players,pairs}=statsFor(mine);const p=players.find(x=>x.n===n)||{gp:0,w:0,l:0,d:0,rate:0,arate:0,half:0,diff:0};
-    const head=`<button class="mini" data-back style="margin-top:6px">‹ 회원 목록</button>
+    const n=playerSel,mine=KIND(matches).filter(m=>m.a.includes(n)||m.b.includes(n));const{players,pairs}=statsFor(mine);const p=players.find(x=>x.n===n)||{gp:0,w:0,l:0,d:0,rate:0,arate:0,half:0,diff:0};
+    const head=`<button class="mini" data-back style="margin-top:6px">‹ 회원 목록</button>${ktabs()}
     <div class="pcard"><div class="pimg">${PHOTO[n]?`<img src="${PHOTO[n].replace('p/','pf/')}" alt="">`:`<div class="pnone">${esc(String(n).slice(0,1))}</div>`}<div class="pname"><b>${esc(n)}</b>${GRADE[n]?`<span class="gt g${GRADE[n]}">${GRADE[n]}</span>`:''}</div></div>
-    <div class="pstat"><div><b class="num">${p.gp}</b><span>경기</span></div><div><b class="num">${p.w}-${p.d}-${p.l}</b><span>승-무-패</span></div><div><b class="num">${pct(p.rate)}</b><span>승률</span></div><div class="hl"><b class="num">${pct(p.arate||0)}</b><span>보정 승률</span></div></div>
-    ${p.h5?`<p class="phalf">A그룹 파트너와 이긴 ${p.h5}경기는 0.5승으로 계산했어요</p>`:''}${p.h75?`<p class="phalf">A그룹끼리 맞붙어 이긴 ${p.h75}경기는 0.75승으로 계산했어요</p>`:''}${p.soft?`<p class="phalf">A그룹이 있는 팀에 진 ${p.soft}경기는 0.25승으로 계산했어요</p>`:''}</div>
+    <div class="pstat"><div><b class="num">${p.gp}</b><span>경기</span></div><div><b class="num">${p.w}-${p.d}-${p.l}</b><span>승-무-패</span></div><div><b class="num">${pct(p.rate)}</b><span>승률</span></div>${kindS?'':`<div class="hl"><b class="num">${pct(p.arate||0)}</b><span>보정 승률</span></div>`}</div>
+    ${kindS?'':''}${!kindS&&p.h5?`<p class="phalf">A그룹 파트너와 이긴 ${p.h5}경기는 0.5승으로 계산했어요</p>`:''}${!kindS&&p.h75?`<p class="phalf">A그룹끼리 맞붙어 이긴 ${p.h75}경기는 0.75승으로 계산했어요</p>`:''}${!kindS&&p.soft?`<p class="phalf">A그룹이 있는 팀에 진 ${p.soft}경기는 0.25승으로 계산했어요</p>`:''}</div>
     <div class="ptabs"><button data-ptab="act" aria-pressed="${pTab==='act'}">활동</button><button data-ptab="stat" aria-pressed="${pTab==='stat'}">통계</button></div>`;
     if(pTab==='act'){
       const g={};for(const m of mine)(g[m.date]=g[m.date]||[]).push(m);
       const days=Object.keys(g).sort().reverse();
       const dl=d=>{const[y,mm,dd]=d.split('-');return `${+mm}월 ${+dd}일`};
-      return head+(days.length?days.map(d=>`<div class="pday"><span class="ptag">복식</span><b>${dl(d)}</b><span class="muted">${g[d].length}경기</span></div>
-      <table class="ptab"><thead><tr><th>파트너</th><th>경기 결과</th><th>상대팀</th></tr></thead><tbody>${g[d].map(m=>{const inA=m.a.includes(n),my=inA?m.a:m.b,op=inA?m.b:m.a,ms=inA?m.sa:m.sb,os=inA?m.sb:m.sa,r=ms>os?'승':ms<os?'패':'무';const pt=my.find(x=>x!==n)||'';
-        return `<tr><td><span class="plink" data-pl="${esc(pt)}">${esc(pt)}</span></td><td class="num"><span class="${r==='승'?'rw':r==='패'?'rl':''}">${r}</span> ${ms}:${os}</td><td>${op.map(o=>`<span class="plink" data-pl="${esc(o)}">${esc(o)}</span>`).join(' ')}</td></tr>`}).join('')}</tbody></table>`).join('')
-      :'<div class="card"><div class="empty">아직 기록이 없어요.</div></div>');
+      return head+(days.length?days.map(d=>`<div class="pday"><span class="ptag">${KL()}</span><b>${dl(d)}</b><span class="muted">${g[d].length}경기</span></div>
+      <table class="ptab"><thead><tr>${kindS?'':'<th>파트너</th>'}<th>경기 결과</th><th>${kindS?'상대':'상대팀'}</th></tr></thead><tbody>${g[d].map(m=>{const inA=m.a.includes(n),my=inA?m.a:m.b,op=inA?m.b:m.a,ms=inA?m.sa:m.sb,os=inA?m.sb:m.sa,r=ms>os?'승':ms<os?'패':'무';const pt=my.find(x=>x!==n)||'';
+        return `<tr>${kindS?'':`<td><span class="plink" data-pl="${esc(pt)}">${esc(pt)}</span></td>`}<td class="num"><span class="${r==='승'?'rw':r==='패'?'rl':''}">${r}</span> ${ms}:${os}</td><td>${op.map(o=>`<span class="plink" data-pl="${esc(o)}">${esc(o)}</span>`).join(' ')}</td></tr>`}).join('')}</tbody></table>`).join('')
+      :`<div class="card"><div class="empty">아직 ${KL()} 기록이 없어요.</div></div>`);
     }
     const partners=pairs.filter(q=>q.t.includes(n)).map(q=>({o:q.t.find(x=>x!==n),gp:q.gp,w:q.w})).sort((a,b)=>b.gp-a.gp).slice(0,5);
     const tr=monthsBack(6).map(m=>{const l=mine.filter(x=>ym(x.date)===m);const s=statsFor(l).players.find(x=>x.n===n);return{l:+m.slice(5)+'월',v:s?s.w:0}});
     barChart('ptrend',tr);
-    return head+`<div class="card"><div class="chips" style="margin-top:0"><div class="chip"><b class="num">${pct(p.rate)}</b><span>승률</span></div><div class="chip"><b class="num">${p.diff>0?'+':''}${p.diff}</b><span>게임 득실</span></div><div class="chip"><b class="num">${(p.adiff||0)>0?'+':''}${p.adiff||0}</b><span>보정 득실</span></div><div class="chip"><b class="num">${p.w}-${p.d}-${p.l}</b><span>승-무-패</span></div><div class="chip"><b class="num">${p.gp}</b><span>경기</span></div></div></div>
-    <h3>함께한 파트너</h3><div class="card">${partners.length?partners.map(q=>`<div class="pair">${av(q.o,'sm')}<span class="n">${esc(q.o)}</span><span class="muted">${q.gp}경기</span><span class="num" style="font-size:20px">${pct(q.w/q.gp)}</span></div>`).join(''):'<div class="empty">아직 기록이 없어요.</div>'}</div>
+    return head+`<div class="card"><div class="chips" style="margin-top:0"><div class="chip"><b class="num">${pct(p.rate)}</b><span>승률</span></div><div class="chip"><b class="num">${p.diff>0?'+':''}${p.diff}</b><span>게임 득실</span></div>${kindS?'':`<div class="chip"><b class="num">${(p.adiff||0)>0?'+':''}${p.adiff||0}</b><span>보정 득실</span></div>`}<div class="chip"><b class="num">${p.w}-${p.d}-${p.l}</b><span>승-무-패</span></div><div class="chip"><b class="num">${p.gp}</b><span>경기</span></div></div></div>
+    ${kindS?'':`<h3>함께한 파트너</h3><div class="card">${partners.length?partners.map(q=>`<div class="pair">${av(q.o,'sm')}<span class="n">${esc(q.o)}</span><span class="muted">${q.gp}경기</span><span class="num" style="font-size:20px">${pct(q.w/q.gp)}</span></div>`).join(''):'<div class="empty">아직 기록이 없어요.</div>'}</div>`}
     <h3>최근 6개월 승리 수</h3><div class="card"><div class="fig"><svg id="ptrend" role="img" aria-label="월별 승리 수"></svg></div></div>`;
   }
-  const st=Object.fromEntries(statsFor(matches).players.map(p=>[p.n,p]));
-  return `<h2>회원 <span class="muted">${RECM.length}명 · 전체 기록</span></h2><p class="muted" style="margin:-4px 2px 12px">사진을 누르면 개인 성적(날짜·파트너·상대·점수)을 볼 수 있어요.</p>
+  const st=Object.fromEntries(statsFor(KIND(matches)).players.map(p=>[p.n,p]));
+  return ktabs()+`<h2>회원 <span class="muted">${RECM.length}명 · ${KL()} 기록</span></h2><p class="muted" style="margin:-4px 2px 12px">사진을 누르면 개인 성적(날짜·파트너·상대·점수)을 볼 수 있어요.</p>
   <div class="grid">${RECM.map(([n])=>{const p=st[n];return `<button class="pick" data-pl="${esc(n)}">${av(n)}<span>${esc(n)}${gtag(n)}</span><span class="muted num" style="font-size:13px">${p?`${p.w}승 ${p.d?p.d+'무 ':''}${p.l}패`:'–'}</span></button>`}).join('')}</div>
   ${isAdmin?`<div class="card" style="margin-top:28px"><h3 style="margin-top:0">그룹 정하기 <span class="muted" style="font-size:14px">관리자만 보여요</span></h3><p class="muted" style="margin:0 0 8px">직접 정한 그룹은 <b>이번 달에만</b> 적용돼요. 다음 달 1일부터는 지난달 승률 TOP5가 자동으로 A그룹이 돼요.</p>${RECM.map(([n])=>`<div class="grow">${av(n,'sm')}<span class="gn">${esc(n)}</span>${['A','B'].map(g=>`<button class="gbtn2 g${g}" data-grade="${esc(n)}|${g}" aria-pressed="${MANUAL[n]===g}">${g}</button>`).join('')}<button class="gbtn2" data-grade="${esc(n)}|" aria-pressed="${!MANUAL[n]}">자동</button></div>`).join('')}</div>`:''}
   <div class="card" style="margin-top:28px"><h3 style="margin-top:0">관리자</h3>${isAdmin?`<p class="muted" style="margin:0 0 10px">이 휴대폰은 관리자예요. 경기 수정·삭제를 할 수 있어요.</p><p style="margin:4px 0 6px;font-weight:800">단톡방용 순위표 이미지</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px"><button class="mini" data-mkimg="month" style="min-height:52px;font-size:15px;font-weight:800">📷 이번 달</button><button class="mini" data-mkimg="all" style="min-height:52px;font-size:15px;font-weight:800">📷 전체 기간</button></div><button class="cta" id="backup" style="margin:4px 0 6px">📥 기록 백업 파일 만들기</button><p class="muted" style="margin:0 0 14px;font-size:14px">모든 경기 기록을 엑셀에서 열 수 있는 파일로 만들어요. 한 달에 한 번 카톡 "나와의 채팅"에 보내 두세요.</p><button class="mini" id="admOut">관리자 해제</button>`:`<p class="muted" style="margin:0 0 10px">경기 수정·삭제는 관리자만 할 수 있어요.</p><div style="display:flex;gap:8px"><input type="password" id="admCode" placeholder="관리자 코드" autocapitalize="none" autocomplete="off"><button class="mini" id="admIn" style="min-height:46px;white-space:nowrap">확인</button></div><div class="err" id="admErr"></div>`}</div>
@@ -737,21 +745,21 @@ function route(){const h=location.hash.slice(1);view=['record','stats','players'
 window.addEventListener('hashchange',route);
 
 /* ---------- 입력 처리 ---------- */
-const SLOTS=['a0','a1','b0','b1'];
-function place(n,add){const f=form;const where=SLOTS.find(k=>f[k[0]][+k[1]]===n);
+const SLOTS4=['a0','a1','b0','b1'],SLOTS2=['a0','b0'];
+function place(n,add){const f=form;const SLOTS=f.s?SLOTS2:SLOTS4;const where=SLOTS.find(k=>f[k[0]][+k[1]]===n);
   if(where&&!f.act){f[where[0]][+where[1]]='';f.act=where;render();return}
   let k=f.act||SLOTS.find(k=>!f[k[0]][+k[1]]);
-  if(!k){toast('4명이 모두 선택됐어요. 바꿀 칸을 먼저 눌러 주세요.');return}
+  if(!k){toast(`${f.s?2:4}명이 모두 선택됐어요. 바꿀 칸을 먼저 눌러 주세요.`);return}
   if(where&&where!==k)f[where[0]][+where[1]]=f[k[0]][+k[1]]||'';
   f[k[0]][+k[1]]=n;
   const i=SLOTS.indexOf(k);f.act=[...SLOTS.slice(i+1),...SLOTS.slice(0,i)].find(k=>!f[k[0]][+k[1]])||null;
-  const wasSheet=f.sheet;f.sheet=false;if(!f.act&&wasSheet)toast('4명을 모두 골랐어요');
+  const wasSheet=f.sheet;f.sheet=false;if(!f.act&&wasSheet)toast(`${f.s?2:4}명을 모두 골랐어요`);
   render()}
 let shotBlob=null;
 const loadImg=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 async function makeRankImage(){
   try{await document.fonts.ready}catch(e){}
-  const cm=ym(today()),list=boardAll?matches:matches.filter(m=>ym(m.date)===cm);
+  const cm=ym(today()),list=boardAll?DBL():DBL().filter(m=>ym(m.date)===cm);
   const rs=(a,b)=>b.arate-a.arate||b.rate-a.rate||b.gp-a.gp||b.diff-a.diff;const all=statsFor(list).players;const mg=minFor(all);const st=[...all.filter(p=>p.gp>=mg).sort(rs),...all.filter(p=>p.gp<mg).sort(rs)].slice(0,12);
   const W=1080,rowH=96,top=330,H=top+Math.max(st.length,1)*rowH+190;
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
@@ -797,8 +805,10 @@ document.addEventListener('click',async e=>{
   if(t.id==='shotClose'){$('#shot').classList.remove('on');return}
   if(t.id==='shotShare'){try{const f=new File([shotBlob],'삼테기_순위.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'삼환테니스 순위'});else toast('이미지를 길게 눌러 저장한 뒤 카톡에 올려 주세요')}catch(x){}return}
   if(ds.grade&&isAdmin){const[n,g]=ds.grade.split('|');const next={...MANUAL};if(g)next[n]=g;else delete next[n];
-    try{await col().doc('_grades').set({date:'grades',a:['-','-'],b:['-','-'],sa:0,sb:0,g:next,updated:new Date().toISOString()});MANUAL=next;autoGrade(matches);render();toast(`${n} → ${g?g+'그룹':'자동'}`)}catch(x){toast('저장하지 못했어요')}return}
+    try{await col().doc('_grades').set({date:'grades',a:['-','-'],b:['-','-'],sa:0,sb:0,g:next,updated:new Date().toISOString()});MANUAL=next;autoGrade(DBL());render();toast(`${n} → ${g?g+'그룹':'자동'}`)}catch(x){toast('저장하지 못했어요')}return}
   if(ds.ptab){pTab=ds.ptab;render();return}
+  if(ds.fkind!==undefined){const f=form;f.s=ds.fkind==='s';if(f.s){f.a[1]='';f.b[1]='';if(f.act&&f.act[1]==='1')f.act=null}f.act=(f.s?SLOTS2:SLOTS4).find(k=>!f[k[0]][+k[1]])||null;render();return}
+  if(ds.kind!==undefined){kindS=ds.kind==='s';try{localStorage.setItem('kindMode',kindS?'s':'d')}catch(e){}if(sortKey==='arate'||sortKey==='adiff')sortKey='rate';render();return}
   if(ds.board!==undefined){boardAll=ds.board==='1';try{localStorage.setItem('boardMode',boardAll?'all':'month')}catch(e){}render();return}
   if(ds.go){location.hash=ds.go;return}
   if(view==='record')syncForm();
@@ -839,15 +849,16 @@ document.addEventListener('click',async e=>{
   if(t.id==='meSave'){if(!me)return;meOpen=false;meThenSave=true;render();const sb=$('#save');if(sb)sb.click();return}
   if(t.id==='save'){
     const f=form,err=$('#ferr');
-    if(f.a.some(x=>!x)||f.b.some(x=>!x)){err.textContent='1팀과 2팀에 2명씩 골라 주세요.';return}
+    const TA=f.s?f.a.slice(0,1):f.a,TB=f.s?f.b.slice(0,1):f.b;
+    if(TA.some(x=>!x)||TB.some(x=>!x)){err.textContent=f.s?'1팀과 2팀에 1명씩 골라 주세요.':'1팀과 2팀에 2명씩 골라 주세요.';return}
     if(!f.date){err.textContent='날짜를 입력해 주세요.';return}
     if(f.sa===0&&f.sb===0){err.textContent='스코어를 입력해 주세요.';return}
-    if(!f.id&&!skipDup){const key=x=>[...x].map(an).sort().join('|');const recent=m=>{const t=Date.parse(m.at);return !isNaN(t)&&Math.abs(Date.now()-t)<15*60*1000};const dup=matches.find(m=>m.date===f.date&&recent(m)&&((key(m.a)===key(f.a)&&key(m.b)===key(f.b)&&m.sa===f.sa&&m.sb===f.sb)||(key(m.a)===key(f.b)&&key(m.b)===key(f.a)&&m.sa===f.sb&&m.sb===f.sa)));
-      if(dup){modalMode='dup';$('#mt').textContent='이미 저장된 경기 같아요';$('#mm').innerHTML=`방금(15분 안에) 같은 4명, 같은 점수 경기가 저장됐어요.<br><b>${esc(dup.a.join('·'))} ${dup.sa}:${dup.sb} ${esc(dup.b.join('·'))}</b><br>다른 경기가 맞으면 "그래도 저장"을 누르세요.`;$('#mYes').textContent='그래도 저장';$('#modal').classList.add('on');$('#mNo').focus();return}}
+    if(!f.id&&!skipDup){const key=x=>[...x].map(an).sort().join('|');const recent=m=>{const t=Date.parse(m.at);return !isNaN(t)&&Math.abs(Date.now()-t)<15*60*1000};const dup=matches.find(m=>m.date===f.date&&recent(m)&&((key(m.a)===key(TA)&&key(m.b)===key(TB)&&m.sa===f.sa&&m.sb===f.sb)||(key(m.a)===key(TB)&&key(m.b)===key(TA)&&m.sa===f.sb&&m.sb===f.sa)));
+      if(dup){modalMode='dup';$('#mt').textContent='이미 저장된 경기 같아요';$('#mm').innerHTML=`방금(15분 안에) 같은 ${f.s?2:4}명, 같은 점수 경기가 저장됐어요.<br><b>${esc(dup.a.join('·'))} ${dup.sa}:${dup.sb} ${esc(dup.b.join('·'))}</b><br>다른 경기가 맞으면 "그래도 저장"을 누르세요.`;$('#mYes').textContent='그래도 저장';$('#modal').classList.add('on');$('#mNo').focus();return}}
     if(!meThenSave){me='';meOpen=true;render();return}
     meThenSave=false;skipDup=false;
     const stats={};
-    const body={date:f.date,a:f.a.map(an),b:f.b.map(an),sa:f.sa,sb:f.sb,note:f.note.slice(0,200),stats,at:f.at||new Date().toISOString(),updated:new Date().toISOString(),by:(f.id&&f.by)?f.by:me};if(f.id&&me&&me!==f.by)body.editedBy=me;
+    const body={date:f.date,a:TA.map(an),b:TB.map(an),sa:f.sa,sb:f.sb,note:f.note.slice(0,200),stats,at:f.at||new Date().toISOString(),updated:new Date().toISOString(),by:(f.id&&f.by)?f.by:me};if(f.id&&me&&me!==f.by)body.editedBy=me;
     t.disabled=true;t.textContent='저장 중…';
     try{const ref=f.id?col().doc(f.id):col().doc();const pr=ref.set(body);await Promise.race([pr,new Promise(r=>setTimeout(r,1500))]);done(f.id?'수정 완료!':'저장 완료!');form=newForm();location.hash=''}
     catch(x){t.disabled=false;t.textContent='다시 저장';
