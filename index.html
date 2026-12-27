@@ -218,6 +218,7 @@ nav a[aria-current=page]{color:var(--court)}
 .ktabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#dfe6f3;border-radius:14px;padding:5px;margin:4px 0 10px}
 .ktabs button{border:0;border-radius:10px;background:none;padding:11px 0;font-size:19px;font-weight:900;color:#5b6b86}
 .ktabs button[aria-pressed=true]{background:var(--court);color:#fff;box-shadow:0 2px 6px rgba(13,40,90,.25)}
+.srk{margin-top:10px;padding:6px 10px}.srh,.srr{display:grid;grid-template-columns:24px minmax(0,1fr) 34px 46px 48px 42px;align-items:center;gap:4px;text-align:center}.srh{font-size:13px;color:var(--sub);font-weight:700;padding:6px 0;border-bottom:1px solid var(--line)}.srr{padding:8px 0;border-bottom:1px solid var(--line);font-size:16px;cursor:pointer}.srr:last-child{border-bottom:0}.srr>b:first-child{color:var(--court);font-size:18px}.srn .av{width:30px;height:30px;flex:none}.srn{display:flex;align-items:center;gap:4px;text-align:left;font-weight:800;min-width:0}.srn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srr small{font-size:11px;color:var(--sub)}.sry{color:#b8860b;font-size:17px}
 .ktag{display:inline-block;background:#ffe9c2;color:#8a5a00;border-radius:6px;padding:0 5px;font-size:11px;font-weight:800;margin-left:3px}
 .htabs{display:flex;background:var(--card);border-radius:16px;margin-top:4px;overflow:hidden;border:1px solid var(--line)}
 .htabs button{flex:1;border:0;background:none;padding:14px 0 11px;font-size:19px;font-weight:800;color:var(--sub);border-bottom:4px solid transparent}
@@ -438,7 +439,7 @@ function makeMock(){ // 파일로 열었을 때만 쓰는 미리보기용 저장
   return{collection:()=>({onSnapshot(o,f){if(typeof o==='function')f=o;subs.push(f);setTimeout(emit,50);return()=>{}},doc:id=>({id:id||Math.random().toString(36).slice(2),async set(v){store.set(this.id,v);emit()},async delete(){store.delete(this.id);emit()}})}),_seed(arr){arr.forEach((v,i)=>store.set('s'+i,v));emit()}};
 }
 let col=()=>db.collection('matches');
-const CFG=window.TENNIS_CONFIG||{};const APPV='100';
+const CFG=window.TENNIS_CONFIG||{};const APPV='101';
 let isAdmin=false;try{isAdmin=localStorage.getItem('adm')==='d9f8fbec4dfb8708'}catch(e){}
 const PWH='e153cedda0fde545c6a536ab1c48e51fef7803efab0e1ac75e07af2af50e4c37';let pwOk=false;try{pwOk=localStorage.getItem('pwok')===PWH.slice(0,16)}catch(e){}
 const ADMH='d9f8fbec4dfb8708a3c72047f93b970d5bd9046091fc02603eeb5aeb3e66a46b';
@@ -611,6 +612,10 @@ function installScreen(){
   ${installEvt?`<button class="cta igo" id="installBtn">설치하기</button><p class="isub" style="margin-top:10px">누른 뒤 나오는 창에서 <b>설치</b>를 한 번 더 누르세요</p>`:instSteps()}
   <button class="iskip" id="instSkip">나중에 할게요 (그냥 쓰기)</button></section>`;
 }
+/* 단식 순위(2026-12-27): 경기한 회원 모두, 승률 → 득실 순. 보정 없음 */
+function srank(st){if(!st.length)return `<div class="card" style="margin-top:10px"><div class="empty">${ready?'아직 단식 경기가 없어요':'불러오는 중…'}</div></div>`;
+  const a=[...st].sort((x,y)=>y.rate-x.rate||y.diff-x.diff||y.gp-x.gp);
+  return `<div class="card srk"><div class="srh"><span>#</span><span>이름</span><span>경기</span><span>승-패</span><span>승률</span><span>득실</span></div>${a.map((p,i)=>`<div class="srr" data-pl="${esc(p.n)}"><b class="num">${i+1}</b><span class="srn">${av(p.n,'sm')}<span>${esc(p.n)}</span></span><span class="num">${p.gp}</span><span class="num">${p.w}-${p.l}${p.d?`<small>(${p.d}무)</small>`:''}</span><b class="num sry">${pct(p.rate)}</b><b class="num" style="color:${p.diff>0?'var(--win)':p.diff<0?'var(--lose)':'inherit'}">${p.diff>0?'+':''}${p.diff}</b></div>`).join('')}</div>`}
 V.home=()=>{
   if(!noticeOk)return noticeScreen();
   if(!IS_STANDALONE&&!instSeen)return installScreen();
@@ -622,7 +627,7 @@ V.home=()=>{
   const box=(cls,label,arr,f)=>`<div class="hbox ${cls}"><span class="hrib">${label}</span>${arr.length?arr.map((r,i)=>row(r,i,f(r))).join(''):`<div class="hempty">${ready?'아직 '+MINGP+'경기 이상인 회원이 없어요':'불러오는 중…'}</div>`}</div>`;
   return installCard()+ktabs()+`<div class="htabs"><button data-board="1" aria-pressed="${boardAll}">전체 기간</button><button data-board="0" aria-pressed="${!boardAll}">이번 달</button></div>
   <p class="hsum">${KL()} · ${boardAll?'전체 기간':ymLabel(cm)} · 경기 ${list.length}개</p>
-  ${kindS?'':`<div class="hcols">${box('y','🏆 승률<small class="hb">(보정)</small> TOP5',byRate,r=>pct(r.arate))+box('m','➕ 득실<small class="hb">(보정)</small> TOP5',byDiff,r=>(r.adiff>0?'+':'')+r.adiff)}</div>
+  ${kindS?srank(st):`<div class="hcols">${box('y','🏆 승률<small class="hb">(보정)</small> TOP5',byRate,r=>pct(r.arate))+box('m','➕ 득실<small class="hb">(보정)</small> TOP5',byDiff,r=>(r.adiff>0?'+':'')+r.adiff)}</div>
   <p class="hnote">선택한 기간에 ${MINGP}경기 이상 뛴 회원만 순위에 올라요</p>`}
   ${kindS?'':'<button class="adjq" id="adjOpen">❓ 보정승률이 뭐예요?</button>'}
   <button class="imgbtn" id="allrank">📊 전체 순위표 보기</button>
